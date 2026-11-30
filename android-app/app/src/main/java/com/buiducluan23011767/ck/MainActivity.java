@@ -340,7 +340,8 @@ public class MainActivity extends AppCompatActivity {
 
         updateInterlockUI(config.isInterlockEnabled());
 
-        txtMqttCurrentBroker.setText("Broker: HiveMQ Cloud (TLS 8883)");
+        txtMqttCurrentBroker.setText("Broker: " + (config.getMqttBroker().isEmpty()
+                ? "chưa cấu hình" : config.getMqttBroker()));
         txtMqttCurrentTopics.setText(
                 "• Topic Ngưỡng: " + config.getTopicConfigThresholds()
                         + "\n• Topic WiFi: " + config.getTopicConfigWifi()
@@ -383,7 +384,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (isAdmin) {
             if (!mqttConnected) {
-                statusBuilder.append("⚠ Mất kết nối HiveMQ Broker. ");
+                statusBuilder.append("⚠ Mất kết nối broker MQTT. ");
             } else if (!espOnline) {
                 statusBuilder.append("ℹ MQTT đã kết nối • Chờ ESP32 online. ");
             }
@@ -762,7 +763,7 @@ public class MainActivity extends AppCompatActivity {
                         @Override
                         public void onSuccess(IMqttToken token) {
                             handler.post(() -> {
-                                Log.i(TAG, "Đã gửi lệnh tới HiveMQ Broker, đang đợi ESP32 kích hoạt Relay...");
+                                Log.i(TAG, "Đã gửi lệnh tới broker MQTT, đang đợi ESP32 kích hoạt Relay...");
                             });
                         }
 
@@ -828,7 +829,7 @@ public class MainActivity extends AppCompatActivity {
         }
         renderPumpStates();
         if (!mqttConnected) {
-            txtMqttBadge.setText("MQTT: Mất kết nối HiveMQ Broker");
+            txtMqttBadge.setText("MQTT: Mất kết nối broker");
             txtMqttBadge.setTextColor(Color.rgb(220, 38, 38));
         } else if (!espOnline) {
             txtMqttBadge.setText("MQTT: Đã kết nối Broker • Chờ ESP32 online");

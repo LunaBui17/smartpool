@@ -1,0 +1,26 @@
+fatal: detected dubious ownership in repository at 'C:/Espressif/frameworks/esp-idf-v5.3.1'
+'C:/Espressif/frameworks/esp-idf-v5.3.1' is owned by:
+	DESKTOP-0SAJUAR/QuangNM (S-1-5-21-1197130349-1636228694-3599701886-1001)
+but the current user is:
+	DESKTOP-0SAJUAR/CodexSandboxOffline (S-1-5-21-1197130349-1636228694-3599701886-1004)
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory C:/Espressif/frameworks/esp-idf-v5.3.1
+warning: the value '0x40' is invalid for SOC_CPU_WATCHPOINT_MAX_REGION_SIZE (defined at C:/Espressif/frameworks/esp-idf-v5.3.1\./components/soc/esp32s3/include/soc/Kconfig.soc_caps.in:402), which has type int -- assignment ignored
+C:\Users\QuangNM\AppData\Local\Temp\kconfgen_tmp8fv_50lf:216: warning: '1' is not a valid value for the bool symbol SOC_SDM_GROUPS (defined at C:/Espressif/frameworks/esp-idf-v5.3.1\./components/soc/esp32s3/include/soc/Kconfig.soc_caps.in:794). Assignment ignored.
+fatal: detected dubious ownership in repository at 'C:/Espressif/frameworks/esp-idf-v5.3.1'
+'C:/Espressif/frameworks/esp-idf-v5.3.1' is owned by:
+	DESKTOP-0SAJUAR/QuangNM (S-1-5-21-1197130349-1636228694-3599701886-1001)
+but the current user is:
+	DESKTOP-0SAJUAR/CodexSandboxOffline (S-1-5-21-1197130349-1636228694-3599701886-1004)
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory C:/Espressif/frameworks/esp-idf-v5.3.1
+fatal: detected dubious ownership in repository at 'C:/Espressif/frameworks/esp-idf-v5.3.1/components/openthread/openthread'
+'C:/Espressif/frameworks/esp-idf-v5.3.1/components/openthread/openthread/.git' is owned by:
+	DESKTOP-0SAJUAR/QuangNM (S-1-5-21-1197130349-1636228694-3599701886-1001)
+but the current user is:
+	DESKTOP-0SAJUAR/CodexSandboxOffline (S-1-5-21-1197130349-1636228694-3599701886-1004)
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory C:/Espressif/frameworks/esp-idf-v5.3.1/components/openthread/openthread

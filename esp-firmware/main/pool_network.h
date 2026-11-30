@@ -42,6 +42,7 @@ typedef struct {
 } pool_device_state_t;
 
 typedef struct {
+    char device_id[65];
     char broker[257];
     char username[129];
     bool password_set;

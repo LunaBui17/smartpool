@@ -183,6 +183,7 @@ static esp_err_t connection_get(httpd_req_t *req)
     pool_network_get_connection_config(&config);
     cJSON *root = cJSON_CreateObject();
     if (!root) return json_response(req, NULL);
+    cJSON_AddStringToObject(root, "device_id", config.device_id);
     cJSON_AddStringToObject(root, "mqtt_broker", config.broker);
     cJSON_AddStringToObject(root, "mqtt_username", config.username);
     cJSON_AddBoolToObject(root, "mqtt_password_set", config.password_set);

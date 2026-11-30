@@ -1,4 +1,2 @@
-# Sao chép thành mqtt.properties rồi điền tài khoản HiveMQ Cloud.
-# Tệp mqtt.properties không được đưa lên Git.
-hivemq.username=
-hivemq.password=
+# Tệp lịch sử. Bản Android hiện tại nhập broker và tài khoản trong Settings;
+# không nhúng tài khoản MQTT vào APK khi build.

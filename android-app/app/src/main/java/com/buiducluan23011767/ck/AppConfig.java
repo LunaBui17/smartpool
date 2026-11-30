@@ -12,7 +12,7 @@ import org.json.JSONObject;
  * - Thông tin thiết bị (Device ID, Device Name, Location)
  * - Ngưỡng cảnh báo (Nhiệt độ min/max, Mực nước min/max)
  * - Cấu hình WiFi (SSID, Password)
- * - Cấu hình MQTT Broker (HiveMQ Cloud) & Các Topic chia nhỏ
+ * - Cấu hình MQTT Broker trên laptop Windows và các topic
  * - Cấu hình HTTP REST API & Polling
  */
 public class AppConfig {
@@ -84,10 +84,9 @@ public class AppConfig {
     public static final String DEFAULT_WIFI_SSID = "";
     public static final String DEFAULT_WIFI_PASS = "";
 
-    // Cố định dùng HiveMQ Cloud qua TLS
-    public static final String DEFAULT_MQTT_BROKER =
-            "ssl://24660077a88741378be5ffe7f979f2f3.s1.eu.hivemq.cloud:8883";
-    public static final int DEFAULT_MQTT_PORT = 8883;
+    // IP laptop thay đổi theo Wi-Fi; người dùng nhập broker Windows trong Settings.
+    public static final String DEFAULT_MQTT_BROKER = "";
+    public static final int DEFAULT_MQTT_PORT = 1767;
 
     // Các topic chia nhỏ chuyên biệt
     public static final String DEFAULT_TOPIC_CONFIG = "smartpool/config";
@@ -106,7 +105,7 @@ public class AppConfig {
     public static final String DEFAULT_TOPIC_CMD_PUMP_IN = "smartpool/cmd/bom_vao";
     public static final String DEFAULT_TOPIC_CMD_PUMP_OUT = "smartpool/cmd/bom_ra";
 
-    public static final String DEFAULT_HTTP_API_URL = "https://192.168.10.214/pool_api/pool_api.php";
+    public static final String DEFAULT_HTTP_API_URL = "";
     public static final int DEFAULT_HTTP_POLL_INTERVAL = 3;
 
     private static AppConfig instance;
@@ -115,13 +114,23 @@ public class AppConfig {
     private AppConfig(Context context) {
         prefs = context.getApplicationContext()
                 .getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        if ("ssl://24660077a88741378be5ffe7f979f2f3.s1.eu.hivemq.cloud:8883"
+                .equals(prefs.getString(KEY_MQTT_BROKER, ""))) {
+            prefs.edit().remove(KEY_MQTT_BROKER).remove(KEY_MQTT_USER)
+                    .remove(KEY_MQTT_PASS).apply();
+        }
+        if ("https://192.168.10.214/pool_api/pool_api.php"
+                .equals(prefs.getString(KEY_HTTP_API_URL, ""))) {
+            prefs.edit().remove(KEY_HTTP_API_URL).apply();
+        }
         if (!prefs.getBoolean(KEY_HTTP_API_URL_MIGRATED, false)) {
             SharedPreferences.Editor edit = prefs.edit();
             String savedUrl = prefs.getString(KEY_HTTP_API_URL, "").trim();
             if (savedUrl.isEmpty()
                     || "http://192.168.10.214/pool_api/pool_api.php".equals(savedUrl)
                     || "http://192.168.10.165/pool_api/pool_api.php".equals(savedUrl)
-                    || "https://karma-unpleased-stoppage.ngrok-free.dev/pool_api/pool_api.php".equals(savedUrl)) {
+                    || "https://karma-unpleased-stoppage.ngrok-free.dev/pool_api/pool_api.php".equals(savedUrl)
+                    || "https://192.168.10.214/pool_api/pool_api.php".equals(savedUrl)) {
                 edit.putString(KEY_HTTP_API_URL, DEFAULT_HTTP_API_URL);
             }
             edit.putBoolean(KEY_HTTP_API_URL_MIGRATED, true).apply();
@@ -369,8 +378,7 @@ public class AppConfig {
     }
 
     public String getMqttUsername() {
-        String fallback = BuildConfig.HIVEMQ_USERNAME != null ? BuildConfig.HIVEMQ_USERNAME : "";
-        return prefs.getString(KEY_MQTT_USER, fallback);
+        return prefs.getString(KEY_MQTT_USER, "");
     }
 
     public void setMqttUsername(String value) {
@@ -378,8 +386,7 @@ public class AppConfig {
     }
 
     public String getMqttPassword() {
-        String fallback = BuildConfig.HIVEMQ_PASSWORD != null ? BuildConfig.HIVEMQ_PASSWORD : "";
-        return prefs.getString(KEY_MQTT_PASS, fallback);
+        return prefs.getString(KEY_MQTT_PASS, "");
     }
 
     public void setMqttPassword(String value) {

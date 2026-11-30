@@ -27,7 +27,6 @@
 #include "mqtt_client.h"
 #include "pool_features.h"
 #if POOL_MQTT_ENABLED
-#include "mqtt_credentials.h"
 #else
 #define SMARTPOOL_MQTT_USERNAME ""
 #define SMARTPOOL_MQTT_PASSWORD ""
@@ -515,6 +514,7 @@ static bool connection_url_valid(const char *url, bool mqtt)
     if (!url || !url[0] || strlen(url) > 256) return false;
     const char *host = NULL;
     if (mqtt && strncmp(url, "mqtts://", 8) == 0) host = url + 8;
+    if (mqtt && strncmp(url, "mqtt://", 7) == 0) host = url + 7;
     if (!mqtt && strncmp(url, "http://", 7) == 0) host = url + 7;
     if (!mqtt && strncmp(url, "https://", 8) == 0) host = url + 8;
     if (!host || !host[0] || *host == '/' || *host == ':') return false;
@@ -529,8 +529,6 @@ static void load_connection_config(void)
     memset(&s_connection, 0, sizeof(s_connection));
     s_connection.version = 1;
     snprintf(s_connection.broker, sizeof(s_connection.broker), "%s", CONFIG_POOL_MQTT_URI);
-    snprintf(s_connection.username, sizeof(s_connection.username), "%s", SMARTPOOL_MQTT_USERNAME);
-    snprintf(s_connection.password, sizeof(s_connection.password), "%s", SMARTPOOL_MQTT_PASSWORD);
     stored_connection_t saved;
     size_t size = sizeof(saved);
     if (nvs_get_blob(s_network_nvs, "mqtt_conn", &saved, &size) == ESP_OK &&
@@ -538,7 +536,8 @@ static void load_connection_config(void)
         memchr(saved.broker, 0, sizeof(saved.broker)) &&
         memchr(saved.username, 0, sizeof(saved.username)) &&
         memchr(saved.password, 0, sizeof(saved.password)) &&
-        connection_url_valid(saved.broker, true)) {
+        connection_url_valid(saved.broker, true) &&
+        strcmp(saved.broker, "mqtts://24660077a88741378be5ffe7f979f2f3.s1.eu.hivemq.cloud:8883") != 0) {
         s_connection = saved;
     }
 }
@@ -547,6 +546,7 @@ void pool_network_get_connection_config(pool_connection_config_t *config)
 {
     if (!config) return;
     xSemaphoreTake(s_relay_lock, portMAX_DELAY);
+    snprintf(config->device_id, sizeof(config->device_id), "%s", s_mqtt_settings.id);
     snprintf(config->broker, sizeof(config->broker), "%s", s_connection.broker);
     snprintf(config->username, sizeof(config->username), "%s", s_connection.username);
     config->password_set = s_connection.password[0] != '\0';
@@ -575,7 +575,8 @@ esp_err_t pool_network_save_mqtt_connection(const char *broker, const char *user
                                              const char *password)
 {
     if (!POOL_MQTT_ENABLED) return ESP_ERR_NOT_SUPPORTED;
-    if (!connection_url_valid(broker, true) || !username || !username[0] ||
+    if (!connection_url_valid(broker, true) || !username ||
+        (!username[0] && password && password[0]) ||
         strlen(username) >= sizeof(s_connection.username) || !password ||
         strlen(password) >= sizeof(s_connection.password)) return ESP_ERR_INVALID_ARG;
     xSemaphoreTake(s_relay_lock, portMAX_DELAY);
@@ -583,8 +584,8 @@ esp_err_t pool_network_save_mqtt_connection(const char *broker, const char *user
     snprintf(next.broker, sizeof(next.broker), "%s", broker);
     snprintf(next.username, sizeof(next.username), "%s", username);
     if (password[0]) snprintf(next.password, sizeof(next.password), "%s", password);
-    esp_err_t err = next.password[0] ? nvs_set_blob(s_network_nvs, "mqtt_conn", &next, sizeof(next))
-                                    : ESP_ERR_INVALID_ARG;
+    else if (!username[0]) next.password[0] = '\0';
+    esp_err_t err = nvs_set_blob(s_network_nvs, "mqtt_conn", &next, sizeof(next));
     if (err == ESP_OK) err = nvs_commit(s_network_nvs);
     if (err == ESP_OK) s_connection = next;
     xSemaphoreGive(s_relay_lock);
@@ -617,6 +618,8 @@ esp_err_t pool_network_init(void)
             saved_mqtt.settings.timestamps[0] = 0;
         }
         s_mqtt_settings = saved_mqtt.settings;
+        if (strcmp(s_mqtt_settings.api_url, "http://192.168.60.112/pool_api.php") == 0)
+            s_mqtt_settings.api_url[0] = '\0';
         s_mqtt_wifi_pending = saved_mqtt.wifi_pending;
     }
     err = load_auto_rules();
@@ -692,15 +695,15 @@ esp_err_t pool_network_init(void)
         const esp_mqtt_client_config_t mqtt_config = {
             .broker.address.uri = s_connection.broker,
             .broker.verification.crt_bundle_attach = esp_crt_bundle_attach,
-            .credentials.username = s_connection.username,
-            .credentials.authentication.password = s_connection.password,
+            .credentials.username = s_connection.username[0] ? s_connection.username : NULL,
+            .credentials.authentication.password = s_connection.password[0] ? s_connection.password : NULL,
             .session.last_will.topic = TOPIC_STATUS,
             .session.last_will.msg = "{\"online\":0}",
             .session.last_will.qos = 1,
             .session.last_will.retain = 1,
         };
-        if (s_connection.username[0] == '\0' || s_connection.password[0] == '\0') {
-            ESP_LOGW(TAG, "MQTT credentials missing; configure them on the local dashboard");
+        if (!connection_url_valid(s_connection.broker, true)) {
+            ESP_LOGI(TAG, "MQTT broker not configured; use the local dashboard or Android Settings");
         } else {
             s_mqtt = esp_mqtt_client_init(&mqtt_config);
             if (!s_mqtt) return ESP_FAIL;

@@ -48,6 +48,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 public class SettingsActivity extends AppCompatActivity {
 
@@ -108,11 +109,17 @@ public class SettingsActivity extends AppCompatActivity {
     private EditText edtMqttPass;
     private Button btnSaveMqttConfig;
     private TextView txtSettingsMqttStatus;
+    private EditText edtEspIp;
+    private EditText edtEspMqttBroker;
+    private Button btnReadEspConfig;
+    private Button btnSaveEspMqtt;
 
     // HTTP
     private EditText edtHttpUrl;
     private EditText edtHttpPoll;
     private Button btnSaveHttpConfig;
+    private EditText edtEspHttpUrl;
+    private Button btnSaveEspHttp;
 
     // Các nút tổng
     private Button btnSaveAndPublishMqtt;
@@ -193,6 +200,7 @@ public class SettingsActivity extends AppCompatActivity {
 
         refreshMqttActions();
         connectHiveMq();
+        if (!config.getEspLocalIpAddress().isEmpty()) readEspConfig();
     }
 
     private void initViews() {
@@ -237,10 +245,16 @@ public class SettingsActivity extends AppCompatActivity {
         edtMqttPass = findViewById(R.id.edtMqttPass);
         btnSaveMqttConfig = findViewById(R.id.btnSaveMqttConfig);
         txtSettingsMqttStatus = findViewById(R.id.txtSettingsMqttStatus);
+        edtEspIp = findViewById(R.id.edtEspIp);
+        edtEspMqttBroker = findViewById(R.id.edtEspMqttBroker);
+        btnReadEspConfig = findViewById(R.id.btnReadEspConfig);
+        btnSaveEspMqtt = findViewById(R.id.btnSaveEspMqtt);
 
         edtHttpUrl = findViewById(R.id.edtHttpUrl);
         edtHttpPoll = findViewById(R.id.edtHttpPoll);
         btnSaveHttpConfig = findViewById(R.id.btnSaveHttpConfig);
+        edtEspHttpUrl = findViewById(R.id.edtEspHttpUrl);
+        btnSaveEspHttp = findViewById(R.id.btnSaveEspHttp);
 
         btnSaveAndPublishMqtt = findViewById(R.id.btnSaveAndPublishMqtt);
         btnPreviewJson = findViewById(R.id.btnPreviewJson);
@@ -831,6 +845,9 @@ public class SettingsActivity extends AppCompatActivity {
         edtMqttBroker.setText(config.getMqttBroker());
         edtMqttUser.setText(config.getMqttUsername());
         edtMqttPass.setText(config.getMqttPassword());
+        edtEspIp.setText(config.getEspLocalIpAddress());
+        edtEspMqttBroker.setText(config.getMqttBroker().replaceFirst("^tcp://", "mqtt://")
+                .replaceFirst("^ssl://", "mqtts://"));
 
         edtTempMin.setText(String.valueOf(config.getTempMin()));
         edtTempMax.setText(String.valueOf(config.getTempMax()));
@@ -857,6 +874,7 @@ public class SettingsActivity extends AppCompatActivity {
         edtWifiPass.setText(config.getWifiPassword());
 
         edtHttpUrl.setText(config.getHttpApiUrl());
+        edtEspHttpUrl.setText(config.getHttpApiUrl());
         edtHttpPoll.setText(String.valueOf(config.getHttpPollIntervalSec()));
     }
 
@@ -897,8 +915,11 @@ public class SettingsActivity extends AppCompatActivity {
 
         // 6. Nút Lưu riêng cho MQTT Broker & Tài khoản
         btnSaveMqttConfig.setOnClickListener(v -> saveMqttBrokerAndCredentials());
+        btnReadEspConfig.setOnClickListener(v -> readEspConfig());
+        btnSaveEspMqtt.setOnClickListener(v -> saveEspMqtt());
 
         btnSaveHttpConfig.setOnClickListener(v -> saveAndPublishHttp());
+        btnSaveEspHttp.setOnClickListener(v -> saveEspHttp());
 
         // 7. Nút Gửi toàn bộ cấu hình đồng bộ (ALL)
         btnSaveAndPublishMqtt.setOnClickListener(v -> saveAndPublishAll());
@@ -1182,12 +1203,12 @@ public class SettingsActivity extends AppCompatActivity {
         }
     }
 
-    // ==================== KẾT NỐI HIVEMQ CLOUD ====================
+    // ==================== KẾT NỐI BROKER MQTT ====================
 
     private void refreshMqttActions() {
         boolean ready = mqttClient != null && mqttClient.isConnected();
         for (android.view.View action : new android.view.View[]{btnSaveThresholds, btnScanWifi,
-                btnSaveWifi, btnSaveDevice, btnSaveHttpConfig, btnSaveAndPublishMqtt}) {
+                btnSaveWifi, btnSaveDevice, btnSaveAndPublishMqtt}) {
             if (action != null) action.setEnabled(ready);
         }
         refreshAutomationControls();
@@ -1198,6 +1219,12 @@ public class SettingsActivity extends AppCompatActivity {
         final String username = config.getMqttUsername();
         final String password = config.getMqttPassword();
 
+        if (broker.isEmpty()) {
+            txtSettingsMqttStatus.setText("Chưa cấu hình broker MQTT trên laptop.");
+            refreshMqttActions();
+            return;
+        }
+
         try {
             if (mqttClient == null) {
                 String clientId = "SettingsMgr-" + UUID.randomUUID().toString().substring(0, 8);
@@ -1207,12 +1234,12 @@ public class SettingsActivity extends AppCompatActivity {
                     @Override
                     public void connectComplete(boolean reconnect, String uri) {
                         isMqttConnected = true;
-                        Log.i(TAG, "HiveMQ connected");
+                        Log.i(TAG, "MQTT broker connected");
                         subscribeScanResultTopic();
                         handler.post(() -> {
                             refreshMqttActions();
                             if (txtSettingsMqttStatus != null) {
-                                txtSettingsMqttStatus.setText("✓ Trạng thái: Đã kết nối HiveMQ Cloud • Sẵn sàng");
+                                txtSettingsMqttStatus.setText("✓ Đã kết nối broker MQTT");
                                 txtSettingsMqttStatus.setTextColor(android.graphics.Color.rgb(22, 163, 74));
                             }
                         });
@@ -1221,11 +1248,11 @@ public class SettingsActivity extends AppCompatActivity {
                     @Override
                     public void connectionLost(Throwable cause) {
                         isMqttConnected = false;
-                        Log.w(TAG, "HiveMQ connection lost", cause);
+                        Log.w(TAG, "MQTT broker connection lost", cause);
                         handler.post(() -> {
                             refreshMqttActions();
                             if (txtSettingsMqttStatus != null) {
-                                txtSettingsMqttStatus.setText("⚠ Trạng thái: Mất kết nối HiveMQ • Đang thử lại...");
+                                txtSettingsMqttStatus.setText("⚠ Mất kết nối broker MQTT • Đang thử lại...");
                                 txtSettingsMqttStatus.setTextColor(android.graphics.Color.rgb(220, 38, 38));
                             }
                             txtAutomationConnection.setText(
@@ -1273,7 +1300,7 @@ public class SettingsActivity extends AppCompatActivity {
                     handler.post(() -> {
                         refreshMqttActions();
                         if (txtSettingsMqttStatus != null) {
-                            txtSettingsMqttStatus.setText("✓ Trạng thái: Đã kết nối HiveMQ Cloud • Sẵn sàng");
+                            txtSettingsMqttStatus.setText("✓ Đã kết nối broker MQTT");
                             txtSettingsMqttStatus.setTextColor(android.graphics.Color.rgb(22, 163, 74));
                         }
                     });
@@ -1282,7 +1309,7 @@ public class SettingsActivity extends AppCompatActivity {
                 @Override
                 public void onFailure(IMqttToken token, Throwable exception) {
                     isMqttConnected = false;
-                    Log.e(TAG, "Lỗi kết nối HiveMQ", exception);
+                    Log.e(TAG, "Lỗi kết nối broker MQTT", exception);
                     handler.post(() -> {
                         refreshMqttActions();
                         if (txtSettingsMqttStatus != null) {
@@ -1602,10 +1629,9 @@ public class SettingsActivity extends AppCompatActivity {
         String broker = edtMqttBroker.getText().toString().trim();
         String user = edtMqttUser.getText().toString().trim();
         String pass = edtMqttPass.getText().toString();
-
-        if (broker.isEmpty()) {
-            edtMqttBroker.setError("Vui lòng nhập Broker URI (ssl://..., tcp://... hoặc wss://.../mqtt)");
-            return;
+        if (!validEndpoint(edtMqttBroker, broker, "tcp", "ssl")) return;
+        if (user.isEmpty() && !pass.isEmpty()) {
+            edtMqttUser.setError("Nhập username hoặc xóa mật khẩu để dùng anonymous."); return;
         }
 
         config.setMqttBroker(broker);
@@ -1614,6 +1640,10 @@ public class SettingsActivity extends AppCompatActivity {
 
         showSettingsFeedback("Đã lưu Broker và tài khoản MQTT. Đang kết nối lại...", false);
 
+        reconnectSettingsMqtt();
+    }
+
+    private void reconnectSettingsMqtt() {
         if (mqttClient != null) {
             try {
                 if (mqttClient.isConnected()) mqttClient.disconnect();
@@ -1628,6 +1658,171 @@ public class SettingsActivity extends AppCompatActivity {
 
         refreshMqttActions();
         connectHiveMq();
+    }
+
+    private static String androidBrokerUri(String espBroker) {
+        if (espBroker.startsWith("mqtt://")) return "tcp://" + espBroker.substring(7);
+        if (espBroker.startsWith("mqtts://")) return "ssl://" + espBroker.substring(8);
+        return "";
+    }
+
+    private static boolean validEndpoint(EditText field, String value, String first, String second) {
+        try {
+            URI uri = new URI(value);
+            if ((first.equalsIgnoreCase(uri.getScheme()) || second.equalsIgnoreCase(uri.getScheme()))
+                    && uri.getHost() != null && uri.getUserInfo() == null
+                    && uri.getFragment() == null && value.length() <= 256) return true;
+        } catch (URISyntaxException ignored) { }
+        field.setError("Địa chỉ không hợp lệ: dùng " + first + ":// hoặc " + second + "://.");
+        return false;
+    }
+
+    private String espIp() {
+        String ip = edtEspIp.getText().toString().trim();
+        String[] parts = ip.split("\\.", -1);
+        if (parts.length != 4) { edtEspIp.setError("Nhập IPv4 riêng của ESP."); return null; }
+        int[] n = new int[4];
+        try {
+            for (int i = 0; i < 4; i++) {
+                n[i] = Integer.parseInt(parts[i]);
+                if (n[i] < 0 || n[i] > 255 || !Integer.toString(n[i]).equals(parts[i]))
+                    throw new NumberFormatException();
+            }
+        } catch (NumberFormatException error) {
+            edtEspIp.setError("Nhập IPv4 riêng của ESP."); return null;
+        }
+        if (!(n[0] == 10 || n[0] == 172 && n[1] >= 16 && n[1] <= 31 ||
+                n[0] == 192 && n[1] == 168)) {
+            edtEspIp.setError("Chỉ dùng IP trong mạng riêng."); return null;
+        }
+        return ip;
+    }
+
+    private void espRequest(String ip, String path, JSONObject body, Consumer<JSONObject> success) {
+        if (accountRequestQueue == null) accountRequestQueue = Volley.newRequestQueue(getApplicationContext());
+        JsonObjectRequest request = new JsonObjectRequest(
+                body == null ? Request.Method.GET : Request.Method.POST,
+                "http://" + ip + path, body,
+                response -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (response.optBoolean("ok", true)) success.accept(response);
+                    else showSettingsFeedback(response.optString("message", "ESP từ chối yêu cầu."), true);
+                }, error -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    String message = "Không kết nối được ESP tại " + ip + ". Kiểm tra IP và Wi-Fi.";
+                    if (error.networkResponse != null) {
+                        try {
+                            JSONObject reply = new JSONObject(new String(error.networkResponse.data,
+                                    StandardCharsets.UTF_8));
+                            message = reply.optString("message", message);
+                        } catch (Exception ignored) { }
+                    }
+                    showSettingsFeedback(message, true);
+                });
+        request.setShouldCache(false);
+        request.setRetryPolicy(new DefaultRetryPolicy(10000, 0, 1.0f));
+        request.setTag(this);
+        accountRequestQueue.add(request);
+    }
+
+    private void withEsp(Consumer<String> success) {
+        String ip = espIp();
+        if (ip == null) return;
+        espRequest(ip, "/api/config", null, response -> {
+            if (!response.has("mqtt_broker") || !response.has("http_api_url")) {
+                showSettingsFeedback("IP này không trả cấu hình SmartPool ESP.", true); return;
+            }
+            String id = response.optString("device_id", "");
+            if (!id.isEmpty() && !"SmartPool".equals(id) && !id.equals(config.getDeviceId())) {
+                showSettingsFeedback("IP này thuộc ESP khác: " + id, true); return;
+            }
+            config.setEspLocalIpAddress(ip);
+            success.accept(ip);
+        });
+    }
+
+    private void readEspConfig() {
+        String ip = espIp();
+        if (ip == null) return;
+        espRequest(ip, "/api/config", null, response -> {
+            if (!response.has("mqtt_broker") || !response.has("http_api_url")) {
+                showSettingsFeedback("IP này không trả cấu hình SmartPool ESP.", true); return;
+            }
+            String id = response.optString("device_id", "");
+            if (!id.isEmpty() && !"SmartPool".equals(id) && !id.equals(config.getDeviceId())) {
+                showSettingsFeedback("IP này thuộc ESP khác: " + id, true); return;
+            }
+            config.setEspLocalIpAddress(ip);
+            String espBroker = response.optString("mqtt_broker", "");
+            edtEspMqttBroker.setText(espBroker);
+            edtEspHttpUrl.setText(response.optString("http_api_url", ""));
+            String appBroker = androidBrokerUri(espBroker);
+            if (appBroker.isEmpty()) {
+                showSettingsFeedback("ESP chưa có broker hợp lệ để đồng bộ sang app.", true);
+                return;
+            }
+            String user = response.optString("mqtt_username", "");
+            boolean passwordSet = response.optBoolean("mqtt_password_set");
+            if (!user.equals(config.getMqttUsername()) || !passwordSet) {
+                config.setMqttPassword("");
+                edtMqttPass.setText("");
+            }
+            config.setMqttBroker(appBroker);
+            config.setMqttUsername(user);
+            edtMqttBroker.setText(appBroker);
+            edtMqttUser.setText(user);
+            reconnectSettingsMqtt();
+            showSettingsFeedback(passwordSet && config.getMqttPassword().isEmpty()
+                    ? "Đã đồng bộ broker. ESP có mật khẩu MQTT; nhập mật khẩu trong app rồi lưu MQTT cho app."
+                    : "Đã đồng bộ broker từ ESP sang app và đang kết nối MQTT.", false);
+        });
+    }
+
+    private void saveEspMqtt() {
+        String broker = edtEspMqttBroker.getText().toString().trim();
+        if (!validEndpoint(edtEspMqttBroker, broker, "mqtt", "mqtts")) return;
+        String username = edtMqttUser.getText().toString().trim();
+        String password = edtMqttPass.getText().toString();
+        if (username.isEmpty() && !password.isEmpty()) {
+            edtMqttUser.setError("Nhập username hoặc xóa mật khẩu để dùng anonymous."); return;
+        }
+        if (!username.isEmpty() && password.isEmpty() && !username.equals(config.getMqttUsername())) {
+            edtMqttPass.setError("Nhập mật khẩu khi đổi username MQTT."); return;
+        }
+        withEsp(ip -> {
+            try {
+                JSONObject body = new JSONObject().put("mqtt_broker", broker)
+                        .put("mqtt_username", username).put("mqtt_password", password);
+                espRequest(ip, "/api/config/mqtt", body, response -> {
+                    String appBroker = androidBrokerUri(broker);
+                    config.setMqttBroker(appBroker);
+                    config.setMqttUsername(username);
+                    config.setMqttPassword(password.isEmpty() && !username.isEmpty()
+                            ? config.getMqttPassword() : password);
+                    edtMqttBroker.setText(appBroker);
+                    reconnectSettingsMqtt();
+                    showSettingsFeedback(response.optBoolean("restarting")
+                            ? "ESP đã lưu MQTT và đang khởi động lại; app đang kết nối cùng broker."
+                            : "ESP đã lưu MQTT; hãy khởi động lại ESP để áp dụng.", false);
+                });
+            } catch (org.json.JSONException error) {
+                showSettingsFeedback("Không tạo được yêu cầu MQTT.", true);
+            }
+        });
+    }
+
+    private void saveEspHttp() {
+        String url = edtEspHttpUrl.getText().toString().trim();
+        if (!validEndpoint(edtEspHttpUrl, url, "http", "https")) return;
+        withEsp(ip -> {
+            try {
+                JSONObject body = new JSONObject().put("http_api_url", url);
+                espRequest(ip, "/api/config/http", body, response ->
+                        showSettingsFeedback("ESP đã lưu URL XAMPP: " + url, false));
+            } catch (org.json.JSONException error) {
+                showSettingsFeedback("Không tạo được yêu cầu HTTP.", true);
+            }
+        });
     }
 
     private void saveAndPublishHttp() {
@@ -1658,21 +1853,7 @@ public class SettingsActivity extends AppCompatActivity {
 
         config.setHttpApiUrl(httpUrl);
         config.setHttpPollIntervalSec(interval);
-        config.setControlMode("mqtt");
-
-        if (mqttClient == null || !mqttClient.isConnected()) {
-            showSettingsFeedback("Đã lưu HTTP trong app. Kết nối MQTT để đồng bộ URL với ESP32.", false);
-            return;
-        }
-
-        String reqId = "req_http_" + UUID.randomUUID();
-        publishWithAckProgress(
-                "Đang gửi cấu hình HTTP",
-                config.getTopicConfigHttp(),
-                config.buildHttpJson(reqId).toString(),
-                reqId,
-                "Cấu hình HTTP"
-        );
+        showSettingsFeedback("Đã lưu URL XAMPP cho app. Lưu riêng URL trên ESP ở ô bên dưới.", false);
     }
 
     /**
@@ -1682,17 +1863,19 @@ public class SettingsActivity extends AppCompatActivity {
         if (!commitThresholdValues()) return;
         commitGeneralValues();
 
-        // Đồng thời lưu broker, username, password nếu có thay đổi
-        String broker = edtMqttBroker.getText().toString().trim();
-        if (!broker.isEmpty()) {
-            config.setMqttBroker(broker);
-            config.setMqttUsername(edtMqttUser.getText().toString().trim());
-            config.setMqttPassword(edtMqttPass.getText().toString());
-        }
-
         String reqId = "req_all_" + (System.currentTimeMillis() / 1000L);
         String topic = config.getTopicConfig();
-        String payload = config.toJsonString(true, reqId);
+        JSONObject all = config.toJsonObject(reqId);
+        JSONObject http = all.optJSONObject("http");
+        String espUrl = edtEspHttpUrl.getText().toString().trim();
+        if (!validEndpoint(edtEspHttpUrl, espUrl, "http", "https")) return;
+        if (http != null) {
+            try { http.put("api_url", espUrl); }
+            catch (org.json.JSONException error) {
+                showSettingsFeedback("Không tạo được cấu hình HTTP cho ESP.", true); return;
+            }
+        }
+        String payload = all.toString();
 
         publishWithAckProgress(
                 "Đang gửi toàn bộ cấu hình",

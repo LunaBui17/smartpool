@@ -784,7 +784,7 @@
                     android:layout_height="46dp"
                     android:layout_marginTop="6dp"
                     android:background="@drawable/bg_input_field"
-                    android:hint="ssl://broker...:8883 hoặc tcp://broker...:1883"
+                    android:hint="tcp://IP-LAPTOP:1767"
                     android:inputType="textUri"
                     android:paddingStart="12dp"
                     android:paddingEnd="12dp"
@@ -864,11 +864,49 @@
                     android:layout_height="46dp"
                     android:layout_marginTop="12dp"
                     android:background="@drawable/bg_button_secondary"
-                    android:text="💾  LƯU KẾT NỐI MQTT (BROKER &amp; TÀI KHOẢN)"
+                    android:text="Lưu MQTT cho app"
                     android:textAllCaps="false"
                     android:textColor="@color/blue"
                     android:textSize="13sp"
                     android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/edtEspIp"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="16dp"
+                    android:hint="IP ESP (LAN hoặc 192.168.4.1 qua AP)"
+                    android:inputType="phone"
+                    android:singleLine="true" />
+
+                <Button
+                    android:id="@+id/btnReadEspConfig"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Đọc ESP và đồng bộ MQTT cho app"
+                    android:textAllCaps="false" />
+
+                <EditText
+                    android:id="@+id/edtEspMqttBroker"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:hint="MQTT của ESP: mqtt://IP-LAPTOP:1767"
+                    android:inputType="textUri"
+                    android:singleLine="true" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="ESP dùng username/password ở trên. Để trống cả hai nếu Mosquitto cho phép anonymous."
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btnSaveEspMqtt"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Lưu MQTT trên ESP và khởi động lại"
+                    android:textAllCaps="false" />
 
                 <TextView
                     android:id="@+id/txtSettingsMqttStatus"
@@ -929,7 +967,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Đường dẫn HTTP API (XAMPP/Cloud):"
+                    android:text="URL XAMPP của app:"
                     android:textColor="@color/text_primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -940,7 +978,7 @@
                     android:layout_height="46dp"
                     android:layout_marginTop="6dp"
                     android:background="@drawable/bg_input_field"
-                    android:hint="https://your-tunnel.trycloudflare.com/pool_api/pool_api.php"
+                    android:hint="http://IP-LAPTOP/pool_api/pool_api.php"
                     android:inputType="textUri"
                     android:paddingStart="12dp"
                     android:paddingEnd="12dp"
@@ -990,11 +1028,27 @@
                     android:layout_marginTop="16dp"
                     android:background="@drawable/bg_button_primary"
                     android:padding="12dp"
-                    android:text="Lưu và gửi cấu hình HTTP"
+                    android:text="Lưu URL XAMPP cho app"
                     android:textAllCaps="false"
                     android:textColor="#FFFFFF"
                     android:textSize="14sp"
                     android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/edtEspHttpUrl"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="12dp"
+                    android:hint="URL XAMPP trên ESP: http://IP-LAPTOP/pool_api/pool_api.php"
+                    android:inputType="textUri"
+                    android:singleLine="true" />
+
+                <Button
+                    android:id="@+id/btnSaveEspHttp"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Lưu URL XAMPP trên ESP"
+                    android:textAllCaps="false" />
 
             </LinearLayout>
 

@@ -51,10 +51,13 @@ Local endpoints (JSON requests require `Content-Type: application/json`):
 | `POST /api/network` | `{"enabled":false}` disables router connection; true reconnects |
 | `GET /api/networks` | Scan nearby networks on demand (may be temporarily unavailable while connecting) |
 | `POST /wifi` | `{"ssid":"Home Wi-Fi","password":"password"}` stores settings and reconnects |
+| `GET /api/config` | Saved device ID, MQTT broker/username and HTTP URL; reports `mqtt_password_set`, never returns the password |
+| `POST /api/config/mqtt` | `{"mqtt_broker":"mqtt://IP-LAPTOP:1767","mqtt_username":"","mqtt_password":""}`; saves to NVS and restarts ESP |
+| `POST /api/config/http` | `{"http_api_url":"http://IP-LAPTOP/pool_api/pool_api.php"}`; saves HTTP destination without reboot |
 
 ## MQTT control
 
-Configure the broker in `CONFIG_POOL_MQTT_URI` and credentials in `main/mqtt_credentials.h` using the adjacent example file, or enter them on the local dashboard at `http://192.168.4.1` under **MQTT & HTTP**. Dashboard MQTT settings are stored in NVS and take effect after the automatic restart; the password is never returned by the config API. The same panel saves the HTTP upload URL in NVS and applies it to subsequent uploads without restart. TLS MQTT starts after SNTP clock synchronization. Keep the Android app configured for the same broker and credentials.
+The broker and API URL start empty. Enter `mqtt://IP-LAPTOP:1767` and `http://IP-LAPTOP/pool_api/pool_api.php` on the local dashboard at `http://192.168.4.1`, or use Android Settings with the ESP IP. The Mosquitto sample listener allows anonymous clients; leave username and password empty for it. MQTT settings are saved in NVS and take effect after the automatic restart. The password is never returned by the config API. Android uses `tcp://IP-LAPTOP:1767` for the same broker. MQTT TCP and HTTP are unencrypted and intended for a trusted LAN.
 
 Publish an exact one-byte payload: `1` means ON/enabled; `0` means OFF/disabled.
 
@@ -91,7 +94,7 @@ The firmware POSTs `application/json` on each measurement interval, including wh
 
 Uploads run in a separate task. Failed uploads enter the existing NVS queue (128 samples); the oldest is dropped when full. A 16-sample RAM inbox buffers new samples while HTTP is busy; if that inbox fills, new samples are dropped with a warning. The inbox is not retained across reboot. Pending NVS samples are retried even when both sensors are disabled. Firmware v1 queued readings are migrated without inventing historical device state; their POST payload omits the state fields.
 
-The server must accept these fields, treat omitted readings as unavailable, deduplicate retries by `sample_id`, and return HTTP 200 only after persistence. Store historical samples separately from current device state when replaying a backlog. A device cannot send HTTP while disconnected: infer current offline status on the server using a last-seen timeout or consume the MQTT will. This repository contains firmware only; the PHP API/database schema must support this contract separately.
+The server must accept these fields, treat omitted readings as unavailable, deduplicate retries by `sample_id`, and return HTTP 200 only after persistence. Store historical samples separately from current device state when replaying a backlog. A device cannot send HTTP while disconnected: infer current offline status on the server using a last-seen timeout or consume the MQTT will. The PHP API and database schema are in `../backend/`.
 
 ## Build and verify
 
@@ -124,13 +127,13 @@ Desktop/mobile screenshots are saved under `build/ui-check`. Test AP association
 
 ## HTTP 404 and queue troubleshooting
 
-The configured endpoint is `http://192.168.60.112/pool_api.php`. The PHP file is deployed at the XAMPP document root, not in a `pool_api` subdirectory. `/phpmyadmin` is the database administration UI and is not the telemetry endpoint. A successful HTTP transport with status 404 means the server was reached but the requested path was not found.
+The endpoint starts empty and must be configured. If `backend/pool_api.php` is deployed at `C:\xampp\htdocs\pool_api\pool_api.php`, use `http://IP-LAPTOP/pool_api/pool_api.php`, where `IP-LAPTOP` is the current Wi-Fi IPv4 address from Windows `ipconfig`. `/phpmyadmin` is the database administration UI and is not the telemetry endpoint. HTTP 404 means the server was reached but the requested PHP path was not found.
 
-After a corrected URL is flashed, the existing queue retries automatically. No NVS erase is needed. A full queue drops the oldest sample while new samples arrive; fixing the endpoint allows the backlog to drain. The current legacy PHP backend stores the existing temperature, water and relay fields, but does not persist `temperature_enabled`, `water_level_enabled`, or `online`; extending that server/schema is a separate backend change.
+After a corrected URL is saved through the local dashboard or `POST /api/config/http`, the existing queue retries automatically. No NVS erase is needed. A full queue drops the oldest sample while new samples arrive; fixing the endpoint allows the backlog to drain. Confirm the deployed PHP file and schema match the versions in `../backend/`.
 
 ## MQTT and HTTP status on the dashboard
 
-The **Wi-Fi & sync** panel refreshes from `/api/status` every 2.5 seconds. MQTT distinguishes disabled, missing credentials, waiting for router Wi-Fi, waiting for SNTP time, connecting, connected, disconnected, and connection error. HTTP distinguishes disabled, waiting for Wi-Fi, not yet sent, sending, last send succeeded, and last send failed. HTTP is a per-request result, not a persistent connection indicator.
+The **Wi-Fi & sync** panel refreshes from `/api/status` every 2.5 seconds. MQTT distinguishes disabled, no broker configured (`missing_credentials`), waiting for router Wi-Fi, waiting for SNTP time when using TLS, connecting, connected, disconnected, and connection error. HTTP distinguishes disabled, waiting for Wi-Fi, not yet sent, sending, last send succeeded, and last send failed. HTTP is a per-request result, not a persistent connection indicator.
 
 The panel includes the last HTTP response code or transport error, ages of the last completed request and last successful send, and the number of waiting samples (NVS backlog plus the RAM inbox; the NVS count updates when a delivered batch is removed). Historical success remains visible with its age, while losing router Wi-Fi changes the current badge to waiting rather than leaving a green status. Losing contact with the device itself clears both service badges to unknown. Local status polling does not create extra telemetry uploads or change the 60/5-second sampling intervals.
 
@@ -138,9 +141,9 @@ Additional `/api/status` fields: `mqtt_state`, `http_state`, `http_status_code`,
 
 ## MQTT waiting for SNTP time
 
-MQTT TLS waits for a plausible UTC clock (2024-2099). The firmware now initializes SNTP without starting it, then starts/restarts it after the station receives an IP address. It accepts router-provided NTP servers from DHCP, preserving two configured public fallbacks: `pool.ntp.org` and `time.cloudflare.com`. Configure hostnames or a LAN NTP IP in **Smart Pool Network > Primary/Backup NTP server**. The checked-in configuration enables three SNTP slots and DHCP NTP support. Certificate verification remains enabled.
+Only MQTT over TLS (`mqtts://`) waits for a plausible UTC clock (2024-2099). The local Mosquitto sample uses `mqtt://IP-LAPTOP:1767` and does not require SNTP before connecting. For TLS, firmware starts SNTP after the station receives an IP address; router-provided NTP servers and configured fallback servers are available. Certificate verification remains enabled.
 
-If DNS or outgoing UDP port 123 is blocked, connect to the local dashboard and use **Sync time from browser** under the MQTT waiting-for-time status. Set the phone/computer clock correctly first. The button submits UTC epoch seconds to `POST /api/time` as `{ "unix_time": 1794355200 }`; the API requires an integer in 2024-2099 and updates the system clock. MQTT then starts within the normal five-second retry cycle when router Wi-Fi is connected. There is no automatic browser time submission. This manual fallback is needed again after a cold reboot if NTP remains unavailable. AP-only operation can still control relays, but cannot connect to the Internet MQTT broker.
+For a TLS broker when DNS or outgoing UDP port 123 is blocked, use **Sync time from browser** on the local dashboard. Set the phone/computer clock correctly first. The button submits UTC epoch seconds to `POST /api/time`; the API requires an integer in 2024-2099 and updates the system clock. This manual fallback is needed again after a cold reboot if NTP remains unavailable.
 
 Expected logs: `SNTP started after IP`, followed by `SNTP synchronized`, then `MQTT TLS started after time synchronization`. The manual path logs `Clock set from local browser`. If TLS still fails after a correct clock, check the separate MQTT TLS/broker error instead of disabling verification.
 
@@ -180,7 +183,7 @@ On Windows the same test can be compiled/run in Ubuntu WSL. The dashboard test c
 
 ## Android MQTT configuration and review
 
-See [the Android compatibility review](docs/MQTT_ANDROID_REVIEW.md) for the actual app payloads, ACK handling, retained replay behavior, raw ADC units, and remaining app-side issues (sensor timeout, HTTP control mode, and ACK subscriptions).
+See [the current MQTT protocol](../README_MQTT_ESP32.md) and [Android configuration guide](../android-app/README_MQTT_ESP32.md) for topics, URI formats, ACK handling and endpoint synchronization.
 
 The firmware now accepts `smartpool/config/thresholds`, `/wifi`, `/device`, `/http`, and `smartpool/config` (`CONFIG_UPDATE_ALL`), saves validated settings in NVS, and publishes `smartpool/ack` with the same `req_id`, expected `action`, and explicit `SUCCESS`/`ERROR`. ACKs and scan results are not retained. Wi-Fi scanning runs outside the MQTT callback. HTTP URL changes preserve the configured sampling intervals and storage-only role. Android alert thresholds classify MQTT readings and do not modify per-pump automation rules.
 
@@ -198,7 +201,7 @@ Sync All may include `"wifi":{"ssid":"","password":""}` when Android has no save
 
 ## MQTT control availability
 
-The Android pump buttons and live interlock switch require a connected MQTT client and ESP32 `online:1` from the current session. They lock on startup, disconnect, or ESP32 offline. HTTP read/publish callbacks cannot reopen them; the configured HTTP control transport also requires MQTT readiness. Pending command timers and queued HTTP control requests are cancelled when readiness is lost. Reconnect waits for device status rather than reusing the previous session's online flag. Settings configuration/scan send buttons require that screen's MQTT connection; broker setup and local drafts remain accessible.
+The Android pump buttons and live interlock switch require a connected MQTT client and ESP32 `online:1` from the current session. They lock on startup, disconnect, or ESP32 offline. HTTP responses cannot reopen them. Reconnect waits for device status rather than reusing the previous session's online flag. MQTT configuration and Wi-Fi scan commands require the Settings screen's MQTT connection; broker and HTTP endpoint setup through the ESP local API requires IP connectivity to ESP instead.
 
 ESP32 validates MQTT/Wi-Fi/STA state for both ON and OFF commands and for remote sensor toggles. It ignores incoming/queued MQTT work when disconnected. Internal disconnect cleanup bypasses the remote-command gate so remote-owned pumps can always be stopped. As requested, the local/AP web and automatic operation remain independent of broker availability, subject to the configured interlock and sensor rules.
 

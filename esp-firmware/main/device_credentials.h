@@ -1,0 +1,2 @@
+#pragma once
+#define SMARTPOOL_DEVICE_KEY "d5902d8e4b653b4f5e4044d08ae34a5947de53e16ae11facd4973e4c6f6ea3dd"

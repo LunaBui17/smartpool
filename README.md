@@ -1,6 +1,6 @@
 # Smart Pool
 
-Hệ thống dùng ESP32-S3 để đo nhiệt độ nước bằng DS18B20, đọc cảm biến mực nước dạng analog và điều khiển hai bơm qua relay. Ứng dụng Android điều khiển bơm qua HiveMQ Cloud (MQTT/TLS). App đọc dữ liệu cảm biến và lịch sử qua API PHP trên XAMPP để hiển thị và vẽ biểu đồ.
+Hệ thống dùng ESP32-S3 để đo nhiệt độ nước bằng DS18B20, đọc cảm biến mực nước dạng analog và điều khiển hai bơm qua relay. Ứng dụng Android và ESP kết nối Mosquitto chạy trên laptop Windows; app đọc dữ liệu qua API PHP trên XAMPP. Khi đổi Wi-Fi, nhập IP laptop mới cho cả app và ESP.
 
 ## Sơ đồ đấu nối
 
@@ -57,36 +57,43 @@ Các mục firmware nằm trong `esp-firmware/main/Kconfig.projbuild` và chỉn
 | --- | --- | --- | --- |
 | `DS18B20_GPIO` | 9 | 9 | Chân DQ của DS18B20 |
 | `DS18B20_MAX_DEVICES` | 2 | 2 | Số cảm biến nhiệt tối đa trên bus |
-| `DS18B20_READ_INTERVAL_MS` | 1000 ms | 10000 ms | Chu kỳ đọc và gửi mẫu |
+| `POOL_SENSOR_IDLE_INTERVAL_MS` | 60000 ms | 60000 ms | Chu kỳ lấy mẫu khi cả hai bơm tắt |
+| `POOL_SENSOR_PUMP_INTERVAL_MS` | 5000 ms | 5000 ms | Chu kỳ lấy mẫu khi có bơm chạy |
 | `WATER_LEVEL_GPIO` | 10 | 10 | Chân ADC đọc mực nước |
 | `WATER_LOW_THRESHOLD` | 2000 | 2000 | ADC dưới ngưỡng nghĩa là thiếu nước |
 | `RELAY_1_GPIO` / `RELAY_2_GPIO` | 15 / 16 | 15 / 16 | Hai chân điều khiển relay |
 | `RELAY_ACTIVE_LEVEL` | HIGH | HIGH | Mức GPIO làm relay hút; có thể đổi sang LOW nếu module cần |
 | `POOL_SETUP_AP_SSID` | `SmartPool-Setup` | `SmartPool-Setup` | Tên Wi-Fi cấu hình của ESP |
 | `POOL_SETUP_AP_PASSWORD` | `12345678` | `12345678` | Mật khẩu Wi-Fi cấu hình |
-| `POOL_API_URL` | `http://192.168.10.214/pool_api/pool_api.php` | Giống mặc định | Địa chỉ API XAMPP |
-| `POOL_MQTT_URI` | `mqtts://24660077a88741378be5ffe7f979f2f3.s1.eu.hivemq.cloud:8883` | Giống mặc định | Địa chỉ HiveMQ Cloud của ESP |
-| `POOL_CONTROL_TRANSPORT` | MQTT | MQTT | Chọn MQTT hoặc HTTP trong **Smart Pool Network → Pump control transport** |
+| `POOL_API_URL` | Trống | Trống | Nhập URL XAMPP trên app hoặc local web ESP |
+| `POOL_MQTT_URI` | Trống | Trống | Nhập `mqtt://IP-LAPTOP:1767` cho ESP qua Settings app hoặc web local |
 
-Ứng dụng Android dùng HiveMQ Cloud qua `ssl://24660077a88741378be5ffe7f979f2f3.s1.eu.hivemq.cloud:8883` trong `MainActivity.java` và `PoolMonitorService.java`. API XAMPP vẫn ở `192.168.10.214`; nếu IP máy XAMPP thay đổi, sửa URL API trong firmware và `MainActivity.java` rồi triển khai lại. Có thể giữ địa chỉ bằng DHCP reservation trên router.
-
-Mosquitto cục bộ không còn được firmware và ứng dụng sử dụng; `mqtt-broker/mosquitto.conf` chỉ là cấu hình cũ để tham khảo. API PHP dùng MySQL tại `localhost`, cơ sở dữ liệu `pool_db`, tài khoản `root` và mật khẩu rỗng; nếu cấu hình MySQL khác, cập nhật thông tin kết nối trong cả `backend/pool_api.php` và `backend/create_admin.php`. API HTTP hiện dành cho mạng nội bộ.
+Mosquitto mẫu trong `mqtt-broker/mosquitto.conf` nghe cổng TCP 1767 và cho phép anonymous. App dùng `tcp://IP-LAPTOP:1767`; ESP dùng `mqtt://IP-LAPTOP:1767`. Hai URI khác tiền tố vì hai thư viện MQTT sử dụng cú pháp khác nhau. Kết nối TCP này không mã hóa, chỉ dùng trong LAN tin cậy. API PHP dùng MySQL tại `localhost`; nếu cấu hình MySQL khác, cập nhật kết nối trong backend.
 
 ## Cài đặt máy chủ và ứng dụng
 
 1. Khởi động Apache và MySQL trong XAMPP. Với cài đặt mới, nhập `backend/pool_db.sql` bằng phpMyAdmin. Với database hiện có, sao lưu trước rồi chạy `backend/migrate_remove_ph_rename_bom_out_control.sql` đúng một lần để bỏ cột `ph` và đổi tên `van_control`; thao tác này xóa dữ liệu pH đã lưu.
-2. Chép `backend/pool_api.php` vào `xampp/htdocs/pool_api/pool_api.php`. Trên điện thoại cùng mạng, mở `http://192.168.10.214/pool_api/pool_api.php` và kiểm tra API trả về JSON.
+2. Chép backend vào `xampp/htdocs/pool_api/`. Chạy `ipconfig` trên laptop, lấy IPv4 của card Wi-Fi. Trên điện thoại cùng mạng, mở `http://IP-LAPTOP/pool_api/pool_api.php` và kiểm tra API trả về JSON.
 3. Tạo admin đầu tiên một lần bằng PHP CLI trên máy chạy MySQL (Windows/XAMPP: `C:\xampp\php\php.exe backend\create_admin.php`). Script chỉ chạy ở CLI, từ chối tạo thêm admin nếu đã có admin, và lưu mật khẩu dạng hash. Đăng nhập app bằng tài khoản đó; vào tab **Người dùng** để quản lý guest. Không có đăng ký công khai hoặc nút tự nâng quyền.
-4. Tạo tài khoản MQTT trên HiveMQ Cloud với quyền đọc và ghi các topic của project. Sao chép `esp-firmware/main/mqtt_credentials.h.example` thành `esp-firmware/main/mqtt_credentials.h`, rồi điền `SMARTPOOL_MQTT_USERNAME` và `SMARTPOOL_MQTT_PASSWORD`. Tệp này được Git bỏ qua. Nếu hai giá trị còn rỗng, ESP vẫn gửi HTTP nhưng không khởi động MQTT.
-5. Sao chép `android-app/mqtt.properties.example` thành `android-app/mqtt.properties`, rồi điền `hivemq.username` và `hivemq.password`. App chỉ điều khiển bằng MQTT; tệp này được Git bỏ qua. Tài khoản được nhúng vào APK; nên dùng tài khoản riêng có quyền phù hợp.
-6. Trong thư mục `esp-firmware`, chạy `idf.py menuconfig` và chọn **Pump control transport: MQTT**; kiểm tra chân, ngưỡng ADC, URL API và URI MQTT. Sau đó build/flash ESP32-S3, build và cài lại ứng dụng Android.
-7. ESP và điện thoại cần truy cập XAMPP trong LAN qua cổng **80**. Khi dùng MQTT để điều khiển hoặc nhận telemetry trực tiếp, cả hai cần truy cập HiveMQ Cloud cổng **8883**; ESP cần đồng bộ giờ qua NTP (`pool.ntp.org`, UDP **123**) trước khi kiểm tra chứng chỉ TLS.
+4. Khởi động Mosquitto trên laptop bằng cấu hình cổng 1767; cho phép Apache cổng 80 và Mosquitto cổng 1767 qua Windows Firewall cho mạng Private.
+5. Build/flash firmware mới và cài APK mới. Trên app, nhập URL XAMPP `http://IP-LAPTOP/pool_api/pool_api.php` ở màn hình đăng nhập. Trong Settings, lưu MQTT cho app bằng `tcp://IP-LAPTOP:1767`.
+6. Nhập IP LAN của ESP trong Settings và nhấn **Đọc ESP và đồng bộ MQTT cho app**. Nút này chuyển broker `mqtt://` của ESP sang `tcp://` của app. Lưu broker ESP bằng `mqtt://IP-LAPTOP:1767` và URL XAMPP của ESP bằng cùng URL API ở bước 5. Nếu ESP chưa nối Wi-Fi nhà, kết nối AP `SmartPool-Setup`, nhập IP ESP `192.168.4.1` rồi cấu hình. Nếu broker có mật khẩu, nhập riêng vào app vì ESP không trả mật khẩu đã lưu.
+
+## Chuyển sang mạng Wi-Fi mới
+
+1. Cho laptop Windows kết nối Wi-Fi mới, chạy `ipconfig` và ghi lại **IPv4 Address** của card Wi-Fi đang dùng. Đây là `IP-LAPTOP`; nhập thủ công IP mới ở mọi URL bên dưới. XAMPP và Mosquitto đều chạy trực tiếp trên laptop, không cần Raspberry Pi.
+2. Mở XAMPP Control Panel, khởi động Apache và MySQL. Khởi động Mosquitto với [`mqtt-broker/mosquitto.conf`](mqtt-broker/mosquitto.conf), kiểm tra listener `1767` đang mở. Cho phép Apache TCP `80` và Mosquitto TCP `1767` qua Windows Firewall trên mạng Private. Đảm bảo điện thoại và ESP có thể truy cập laptop qua Wi-Fi mới; một số mạng khách chặn thiết bị giao tiếp với nhau.
+3. Từ điện thoại trên cùng Wi-Fi, mở `http://IP-LAPTOP/pool_api/pool_api.php` để kiểm tra API. Địa chỉ này giả định đã chép file PHP vào `C:\xampp\htdocs\pool_api\`. Nếu dùng đường dẫn triển khai khác, nhập đúng URL thật cho cả app và ESP.
+4. Kết nối điện thoại với AP **SmartPool-Setup** nếu ESP chưa vào được Wi-Fi mới; mở `http://192.168.4.1` và lưu SSID/mật khẩu Wi-Fi mới. ESP giữ AP để cấu hình local; khi đã vào router, cũng có thể mở web tại IP LAN mới của ESP. Nếu cần, xem IP ESP trong trang web hoặc log UART. Tránh gửi lệnh đổi Wi-Fi qua MQTT cũ khi ESP và laptop đã ở hai mạng khác nhau.
+5. Trên web local ESP hoặc trong Settings app sau khi nhập đúng IP ESP, lưu MQTT của ESP là `mqtt://IP-LAPTOP:1767`, URL HTTP của ESP là `http://IP-LAPTOP/pool_api/pool_api.php`. Lưu MQTT làm ESP khởi động lại; chờ ESP vào Wi-Fi và broker. Mở `/api/status` tại IP ESP để xem `mqtt_state`, `http_state` và mã HTTP gần nhất.
+6. Trong app, cập nhật URL XAMPP của app thành `http://IP-LAPTOP/pool_api/pool_api.php` và MQTT của app thành `tcp://IP-LAPTOP:1767`. Có thể nhấn **Đọc ESP và đồng bộ MQTT cho app** nếu ESP đã cấu hình xong và app truy cập được IP ESP. Mật khẩu MQTT không được sao chép từ ESP sang app. Với Mosquitto mẫu anonymous, để trống username/password ở cả hai.
+7. Kiểm tra app nhận `smartpool/status` với `online:1`, bật/tắt từng bơm và xác nhận dữ liệu mới xuất hiện trong API. Nếu laptop lại nhận IP khác, lặp lại cập nhật ở cả app và ESP; đặt DHCP reservation trên router chỉ là lựa chọn để giảm việc nhập lại.
 
 ## Cấu hình Wi-Fi cho ESP
 
-Khi chưa có thông tin Wi-Fi, ESP phát mạng **SmartPool-Setup**, mật khẩu mặc định **12345678**. Kết nối điện thoại vào mạng đó, mở `http://192.168.4.1`, chọn Wi-Fi từ danh sách quét được hoặc nhập SSID ẩn, rồi điền mật khẩu. ESP lưu thông tin Wi-Fi vào flash và tự kết nối sau những lần khởi động tiếp theo.
+ESP phát mạng **SmartPool-Setup**, mật khẩu mặc định **12345678**, kể cả khi đã kết nối router. Kết nối điện thoại vào mạng đó, mở `http://192.168.4.1`, chọn Wi-Fi từ danh sách quét được hoặc nhập SSID ẩn, rồi điền mật khẩu. ESP lưu thông tin Wi-Fi vào flash và tự kết nối sau những lần khởi động tiếp theo.
 
-Khi kết nối thành công, ESP tắt mạng cấu hình. Trang cấu hình vẫn truy cập được bằng IP nội bộ của ESP, được in trong log dưới dạng `Wi-Fi got IP: ...`. Nếu mất Wi-Fi sau ba lần thử, ESP bật lại mạng cấu hình và tiếp tục thử kết nối mạng đã lưu mỗi **30 giây**; mạng cấu hình tắt khi ESP nhận lại IP nội bộ.
+ESP duy trì AP cấu hình và web local cả khi đã kết nối Wi-Fi router. Trang web cũng truy cập được bằng IP nội bộ của ESP, được in trong log dưới dạng `Wi-Fi got IP: ...`. Khi router mất kết nối, dùng lại AP `SmartPool-Setup` và `http://192.168.4.1` để sửa thông tin mạng; ESP tiếp tục thử kết nối lại router.
 
 ## Dữ liệu, điều khiển và lịch sử
 
@@ -115,11 +122,9 @@ Tài khoản và role (`admin`/`guest`) được lưu trong MySQL `pool_users`; 
 | `smartpool/cmd/bom_vao` | Lệnh `0`/`1` tắt/bật bơm 1 |
 | `smartpool/cmd/bom_ra` | Lệnh `0`/`1` tắt/bật bơm 2 |
 
-Firmware không cho hai bơm bật đồng thời. Khi mất Wi-Fi, hai relay được tắt. Ở chế độ MQTT, mất broker cũng tắt bơm. Ở chế độ HTTP, ESP hỏi `GET /pool_api/pool_api.php?commands=1` mỗi **3 giây** và tắt bơm nếu hai lần hỏi liên tiếp thất bại. `pool_status` giữ trạng thái mới nhất do ESP báo về; `pool_history` lưu lịch sử mẫu đo. HTTP telemetry tới XAMPP vẫn hoạt động ở cả hai chế độ; MQTT telemetry/status vẫn hoạt động nếu đã cấu hình tài khoản HiveMQ.
+Mặc định hai bơm có thể chạy đồng thời. Bật `interlock` trong cấu hình ngưỡng nếu cần chặn điều đó. Điều khiển từ xa đi qua MQTT; mất Wi-Fi hoặc broker sẽ tắt bơm do MQTT điều khiển, còn bơm được bật trực tiếp trên web local có quy tắc sở hữu riêng. HTTP chỉ gửi mẫu đo tới XAMPP, không có vòng hỏi lệnh HTTP trên ESP. `pool_status` giữ trạng thái mới nhất do ESP báo về; `pool_history` lưu lịch sử mẫu đo.
 
-Ở chế độ HTTP, ứng dụng gửi `POST /pool_api/pool_api.php` với JSON `{"command":{"bom_vao":1,"bom_ra":0}}` để bật bơm vào; gửi cả hai giá trị bằng `0` để tắt. API lưu lệnh vào `pool_commands` và tăng `revision`; ESP chỉ áp dụng revision mới. Lần đọc đầu sau khi ESP khởi động, kết nối lại Wi-Fi hoặc khôi phục API chỉ lấy mốc revision để tránh bật bơm từ lệnh cũ. Hãy chờ log `HTTP command baseline` trước khi bấm lệnh mới. API HTTP hiện dành cho LAN và chưa có xác thực riêng.
-
-Khi mất Wi-Fi hoặc API không phản hồi, ESP lưu mẫu chưa gửi vào hàng đợi NVS trong flash và gửi bù theo thứ tự khi có mạng. Hàng đợi vẫn còn sau khi khởi động lại; `sample_id` giúp API tránh ghi trùng. Hàng đợi chứa tối đa **128 mẫu**: khoảng **2 phút** nếu lấy mẫu mỗi 1 giây, hoặc khoảng **21 phút** với cấu hình hiện tại là 10 giây. Khi đầy, mẫu cũ nhất bị thay thế và ESP ghi cảnh báo. Cột `received_at` là thời điểm máy chủ **nhận** mẫu, không phải thời điểm ESP đo lúc đang mất mạng.
+Khi mất Wi-Fi hoặc API không phản hồi, ESP lưu mẫu chưa gửi vào hàng đợi NVS trong flash và gửi bù khi có mạng. Hàng đợi vẫn còn sau khi khởi động lại; `sample_id` giúp API tránh ghi trùng. Hàng đợi chứa tối đa **128 mẫu** và có bộ đệm RAM 16 mẫu khi HTTP bận; khi đầy, mẫu cũ nhất trong NVS bị thay thế và ESP ghi cảnh báo. Chu kỳ lấy mẫu mặc định là **60 giây** khi hai bơm tắt, **5 giây** khi có bơm chạy. Cột `received_at` là thời điểm máy chủ **nhận** mẫu, không phải thời điểm ESP đo lúc đang mất mạng.
 
 ## Kiểm tra khi có lỗi
 
@@ -128,4 +133,4 @@ Khi mất Wi-Fi hoặc API không phản hồi, ESP lưu mẫu chưa gửi vào 
 - **Mực nước thay đổi bất thường:** xem giá trị `Water ADC` trong log, kiểm tra dây AO/GND và đo điện áp AO tại GPIO10 (ADC1). Tách dây tín hiệu cảm biến khỏi dây cấp nguồn bơm và hiệu chỉnh lại ngưỡng trong `menuconfig` nếu cần.
 - **Lỗi xuất hiện khi bật bơm 5 V:** kiểm tra điện áp 5 V tại bơm và điện áp cấp cho ESP đúng lúc khởi động bơm. Để dây cấp bơm tách khỏi dây cấp ESP; nếu dùng chung một bộ hạ áp, kiểm tra dòng đầu ra của bộ hạ áp hoặc dùng hai nhánh hạ áp như sơ đồ trên.
 - **Không kết nối API:** kiểm tra IP máy XAMPP, Apache, đường dẫn PHP và tường lửa cổng 80. ESP in `HTTP API target` khi khởi động và `HTTP POST OK` khi gửi mẫu thành công.
-- **Không kết nối HiveMQ Cloud:** kiểm tra tên đăng nhập/mật khẩu trong hai tệp cục bộ, quyền đọc/ghi topic, Internet, cổng 8883 và đồng bộ giờ NTP của ESP. ESP in lỗi MQTT/TLS khi không kết nối được.
+- **Không kết nối Mosquitto trên laptop:** kiểm tra IP laptop, listener cổng 1767, Windows Firewall, điện thoại/ESP cùng Wi-Fi, và URI `tcp://` trong app so với `mqtt://` trên ESP. Với tài khoản anonymous, để trống username/password ở cả hai nơi.
