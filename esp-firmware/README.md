@@ -1,208 +1,205 @@
-# SmartPool ESP32-S3 firmware
+# Firmware SmartPool cho ESP32-S3
 
-ESP-IDF firmware with MQTT control, DS18B20 temperature measurement, analog water level measurement, and HTTP storage uploads.
+Firmware dùng ESP-IDF để điều khiển bơm qua MQTT, đo nhiệt độ bằng DS18B20 và mực nước bằng cảm biến analog, rồi gửi dữ liệu lưu trữ qua HTTP.
 
-## Wiring
+## Đấu nối
 
-| Function | ESP32-S3 GPIO | Notes |
+| Chức năng | GPIO ESP32-S3 | Ghi chú |
 | --- | --- | --- |
-| Relay 1 / pump in | 15 | Active HIGH by default; configurable polarity and boot state |
-| Relay 2 / pump out | 16 | Active HIGH by default; configurable polarity and boot state |
-| DS18B20 DQ | 9 | External 4.7 kOhm pull-up to 3.3 V; up to two sensors |
-| Water level analog output | 10 | ADC1 channel 9; maximum input 3.3 V |
+| Relay 1 / bơm vào | 15 | Mặc định kích mức HIGH; có thể chỉnh mức kích và trạng thái lúc khởi động |
+| Relay 2 / bơm ra | 16 | Mặc định kích mức HIGH; có thể chỉnh mức kích và trạng thái lúc khởi động |
+| DQ của DS18B20 | 9 | Điện trở kéo lên 4,7 kΩ đến 3,3 V; tối đa hai cảm biến |
+| Đầu ra analog của cảm biến nước | 10 | ADC1 kênh 9; điện áp đầu vào tối đa 3,3 V |
 
-Use a common GND and relay inputs compatible with 3.3 V GPIO. Power the relay coils according to the module specifications. The water level is normal when its 12-bit raw ADC reading is at least `CONFIG_WATER_LOW_THRESHOLD` (default 2000); calibrate this threshold with the actual sensor.
+ESP, relay và cảm biến cần chung GND. Chân IN của relay phải tương thích với GPIO 3,3 V; cấp nguồn cho cuộn relay theo thông số module. Mực nước được xem là bình thường khi ADC raw 12 bit đạt ít nhất `CONFIG_WATER_LOW_THRESHOLD` (mặc định 2000); cần hiệu chuẩn bằng cảm biến thực tế.
 
-Change pins and thresholds in `idf.py menuconfig`. Temperature and water level are measured and uploaded every 60 seconds when both pumps are OFF, or every 5 seconds when either pump is ON (including both ON). An initial sample is taken shortly after boot. The main loop reevaluates pump state every second, so starting a pump does not wait for the old idle timeout: if the last reading is already at least 5 seconds old, the next loop measures immediately. Stopping both pumps returns to the 60-second interval measured from the last sample. Sensor rediscovery follows the same cadence. Change both intervals in **Sensor Sampling** (`CONFIG_POOL_SENSOR_IDLE_INTERVAL_MS` / `CONFIG_POOL_SENSOR_PUMP_INTERVAL_MS`). Pump commands and state changes still report immediately; previously queued samples continue to drain separately. Sensors are enabled at boot when included through menuconfig. Disabling a sensor stops measurement, not its electrical power supply. Both DS18B20 devices share the temperature enable switch; telemetry reports the first successful temperature reading. If no DS18B20 remains active, discovery is retried while temperature measurement is enabled.
+Đổi chân và ngưỡng qua `idf.py menuconfig`. Firmware đo và gửi dữ liệu mỗi **60 giây** khi cả hai bơm tắt, hoặc mỗi **5 giây** khi có bơm chạy. Mẫu đầu được lấy ngay sau khi khởi động. Vòng lặp kiểm tra trạng thái bơm mỗi giây; nếu bật bơm và mẫu gần nhất đã cách ít nhất 5 giây, firmware lấy mẫu ngay. Sau khi tắt cả hai bơm, chu kỳ 60 giây được tính từ mẫu gần nhất. Việc tìm lại cảm biến theo cùng chu kỳ. Chỉnh các giá trị này ở **Sensor Sampling** qua `CONFIG_POOL_SENSOR_IDLE_INTERVAL_MS` và `CONFIG_POOL_SENSOR_PUMP_INTERVAL_MS`. Lệnh bơm và thay đổi trạng thái vẫn được báo ngay; các mẫu tồn đọng được gửi bù riêng.
 
-## menuconfig feature switches and initial relay state
+Cảm biến được bật lúc khởi động nếu đã bật trong `menuconfig`. Tắt cảm biến chỉ ngừng lấy mẫu, không ngắt nguồn điện của nó. Hai DS18B20 dùng chung công tắc bật đo nhiệt độ; dữ liệu gửi đi lấy giá trị đọc thành công đầu tiên. Nếu không còn DS18B20 hoạt động, firmware tiếp tục tìm lại khi đo nhiệt độ đang bật.
 
-Run `idf.py menuconfig`:
+## Tùy chọn menuconfig và trạng thái relay lúc khởi động
 
-- **DS18B20 Configuration > Enable DS18B20 temperature sensors**
-- **Water Level Configuration > Enable analog water level sensor**
-- **Relay Configuration > Enable relay 1 / Enable relay 2**
-- **Relay Configuration > Relay 1/2 ON GPIO level (0=LOW, 1=HIGH)**: default 1 for the current relay module. Set each channel independently to match its module.
-- **Relay Configuration > Initial relay state at boot**: both OFF (default), relay 1 ON, relay 2 ON, or both ON. Only enabled relays can start ON.
-- **Smart Pool Network > Enable router Wi-Fi connection (STA)**: disable to force AP-only operation.
-- **Smart Pool Network > Enable MQTT control and status / Enable HTTP telemetry storage**
+Chạy `idf.py menuconfig`. Các tên mục sau được giữ nguyên tiếng Anh để khớp giao diện công cụ:
 
-All feature switches default to enabled. A sensor disabled in menuconfig is not initialized and cannot be enabled by MQTT. A disabled relay leaves its GPIO untouched and rejects ON commands. MQTT OFF stops broker connection/control/status; HTTP OFF stops POST requests, NVS telemetry queue initialization, and retry storage. The local Wi-Fi AP and dashboard remain available even with both remote transports OFF. Router connectivity is configured separately with the STA option and the dashboard switch.
+- **DS18B20 Configuration > Enable DS18B20 temperature sensors**: bật cảm biến nhiệt độ.
+- **Water Level Configuration > Enable analog water level sensor**: bật cảm biến mực nước.
+- **Relay Configuration > Enable relay 1 / Enable relay 2**: bật từng relay.
+- **Relay Configuration > Relay 1/2 ON GPIO level (0=LOW, 1=HIGH)**: chọn mức GPIO làm từng relay bật; mặc định là `1` cho module hiện tại.
+- **Relay Configuration > Initial relay state at boot**: chọn cả hai tắt (mặc định), chỉ bơm 1 bật, chỉ bơm 2 bật hoặc cả hai bật. Relay bị vô hiệu hóa sẽ không bật lúc khởi động.
+- **Smart Pool Network > Enable router Wi-Fi connection (STA)**: tắt mục này để chỉ dùng AP của ESP.
+- **Smart Pool Network > Enable MQTT control and status / Enable HTTP telemetry storage**: bật hoặc tắt từng kênh MQTT, HTTP.
 
-Relay outputs are first held OFF while saved automation rules are loaded. The selected initial state then applies to channels without automation, before Wi-Fi starts. It is a logical ON/OFF state. With the current active-HIGH configuration, ON drives HIGH and OFF drives LOW; active-LOW modules use the inverse. The same per-channel mapping is used during initialization and every command, so MQTT/web/HTTP states keep their logical meaning (`1` = ON). These are commanded states; no physical relay feedback input is wired. It is independent of MQTT connectivity at boot; subsequent Wi-Fi/MQTT disconnection stops remote-owned pumps. Pumps explicitly controlled through the local web dashboard can continue while MQTT/router reconnection is attempted. Switching router mode or saving new Wi-Fi credentials stops both pumps before the transition. Rebuild and flash after changing menuconfig.
+Các tính năng trên mặc định đều bật. Cảm biến bị tắt trong `menuconfig` sẽ không được khởi tạo và MQTT không thể bật lại; relay bị tắt sẽ không được điều khiển GPIO và từ chối lệnh bật. Tắt MQTT sẽ ngừng kết nối broker, điều khiển và phát trạng thái qua MQTT. Tắt HTTP sẽ ngừng POST, khởi tạo hàng đợi NVS và gửi bù. AP và web local vẫn hoạt động. Kết nối router được điều khiển riêng bằng tùy chọn STA và công tắc trên web.
 
-## Local dashboard and AP mode
+Firmware giữ relay ở trạng thái tắt trong lúc tải quy tắc tự động hóa. Sau đó trạng thái khởi động đã chọn được áp dụng cho các bơm không có tự động hóa, trước khi Wi-Fi chạy. Đây là trạng thái logic: với relay kích HIGH, bật tương ứng GPIO HIGH; với relay kích LOW thì ngược lại. Firmware không có chân phản hồi để xác nhận tiếp điểm relay thực sự đã đóng. Mất Wi-Fi hoặc MQTT sẽ tắt bơm do MQTT điều khiển; bơm bật trực tiếp trên web local có thể tiếp tục chạy khi đang kết nối lại. Đổi chế độ router hoặc lưu Wi-Fi mới sẽ tắt cả hai bơm trước khi chuyển mạng. Sau khi đổi `menuconfig`, cần build và nạp lại firmware.
 
-The ESP32 always exposes the WPA2 access point named by `CONFIG_POOL_SETUP_AP_SSID` (default `SmartPool-Setup`), protected by `CONFIG_POOL_SETUP_AP_PASSWORD` (default `12345678`). Connect a phone/computer to this network and open **http://192.168.4.1**. No Internet, CDN, or external font is needed. This is AP-based web provisioning, not the ESPTouch SmartConfig protocol; there is no automatic captive-portal/DNS redirect.
+## Web local và AP của ESP
 
-The Vietnamese dashboard supports mobile and desktop layouts, live sensor readings, sensor enable switches, relay switches, an atomic stop-both-pumps action, Wi-Fi scanning, password visibility, and Wi-Fi credential storage. Controls disabled in menuconfig remain unavailable in the UI and API. It is also accessible through the device's router-assigned LAN IP.
+ESP luôn phát AP WPA2 theo `CONFIG_POOL_SETUP_AP_SSID` (mặc định `SmartPool-Setup`), với mật khẩu `CONFIG_POOL_SETUP_AP_PASSWORD` (mặc định `12345678`). Kết nối điện thoại hoặc máy tính vào AP rồi mở `http://192.168.4.1`. Trang web chạy độc lập, không cần Internet, CDN hay phông chữ bên ngoài. Đây là cấu hình qua AP và web, không phải ESPTouch SmartConfig; trình duyệt không tự chuyển tới trang cấu hình.
 
-The **router Wi-Fi** switch disconnects the station while keeping the local AP/server running. This preference is stored in NVS and survives reboot. Re-enable it to reconnect using stored credentials, or save new credentials. If `Enable router Wi-Fi connection (STA)` is disabled in menuconfig, the web switch and credential submission cannot enable the station. The AP stays available when the router disconnects and after it reconnects. The AP and router share a radio channel, so phones may briefly reconnect when the router channel changes.
+Trang web có giao diện điện thoại và máy tính, hiển thị cảm biến, bật/tắt đo, điều khiển từng relay, tắt cả hai bơm cùng lúc, quét Wi-Fi và lưu mật khẩu mạng. Tính năng bị tắt trong `menuconfig` cũng không dùng được qua web/API. Khi ESP kết nối router, có thể mở trang qua IP LAN do router cấp.
 
-The inlet and outlet pumps operate independently and may both be ON, through either web or MQTT. A router/MQTT disconnection stops remotely operated pumps, but does not repeatedly interrupt a pump started through the local dashboard while the router is unavailable. Any explicit mode transition or Wi-Fi credential change stops both pumps. Control ownership is tracked per pump: a later explicit MQTT command takes control of only its target channel. When one pump is local and the other remote, loss of router/MQTT connectivity stops only the remote channel. Sensor switches use the same runtime state across web and MQTT. Local sensor runtime settings reset on reboot according to menuconfig.
+Công tắc **Wi-Fi router** trên web ngắt kết nối STA nhưng giữ AP và web local. Lựa chọn này lưu trong NVS qua lần khởi động lại. Bật lại để dùng thông tin Wi-Fi đã lưu, hoặc lưu thông tin mới. Nếu STA bị tắt trong `menuconfig`, công tắc và thao tác lưu Wi-Fi trên web không thể bật kết nối router. AP vẫn hoạt động khi router mất kết nối hoặc kết nối lại. AP và STA dùng chung kênh vô tuyến nên điện thoại có thể phải kết nối lại trong lúc đổi kênh.
 
-Local endpoints (JSON requests require `Content-Type: application/json`):
+Hai bơm hoạt động độc lập và có thể cùng bật qua web hoặc MQTT. Mất router/MQTT sẽ dừng bơm do MQTT điều khiển, không liên tục dừng bơm đã bật trên web local. Lệnh MQTT mới chỉ tiếp quản bơm được chỉ định. Nếu một bơm do web điều khiển và bơm kia do MQTT điều khiển, mất kết nối chỉ dừng bơm thứ hai. Bật/tắt cảm biến qua web và MQTT tác động lên cùng trạng thái trong RAM; trạng thái này trở về giá trị `menuconfig` sau khi khởi động lại.
 
-| Endpoint | Purpose / request |
+Các API local sau nhận JSON với `Content-Type: application/json` khi gửi nội dung:
+
+| API | Tác dụng hoặc ví dụ yêu cầu |
 | --- | --- |
-| `GET /` | Embedded dashboard |
-| `GET /api/status` | Current readings, connectivity, feature availability, and sample age; no passwords |
-| `POST /api/control` | `{"target":"relay1","enabled":true}`; targets: `relay1`, `relay2`, `temperature`, `water`, or `stop` (`enabled:false`) |
-| `POST /api/network` | `{"enabled":false}` disables router connection; true reconnects |
-| `GET /api/networks` | Scan nearby networks on demand (may be temporarily unavailable while connecting) |
-| `POST /wifi` | `{"ssid":"Home Wi-Fi","password":"password"}` stores settings and reconnects |
-| `GET /api/config` | Saved device ID, MQTT broker/username and HTTP URL; reports `mqtt_password_set`, never returns the password |
-| `POST /api/config/mqtt` | `{"mqtt_broker":"mqtt://IP-LAPTOP:1767","mqtt_username":"","mqtt_password":""}`; saves to NVS and restarts ESP |
-| `POST /api/config/http` | `{"http_api_url":"http://IP-LAPTOP/pool_api/pool_api.php"}`; saves HTTP destination without reboot |
+| `GET /` | Mở trang web tích hợp trên ESP |
+| `GET /api/status` | Đọc cảm biến, kết nối, khả năng tính năng và tuổi mẫu; không trả mật khẩu |
+| `POST /api/control` | `{"target":"relay1","enabled":true}`; `target` là `relay1`, `relay2`, `temperature`, `water` hoặc `stop` (`enabled:false`) |
+| `POST /api/network` | `{"enabled":false}` ngắt router; `true` kết nối lại |
+| `GET /api/networks` | Quét Wi-Fi gần đó theo yêu cầu; có thể tạm không khả dụng trong lúc kết nối |
+| `POST /wifi` | `{"ssid":"Ten-Wi-Fi","password":"mat-khau"}` lưu mạng và kết nối lại |
+| `GET /api/config` | Đọc ID thiết bị, broker/tên đăng nhập MQTT và URL HTTP; chỉ trả cờ `mqtt_password_set`, không trả mật khẩu |
+| `POST /api/config/mqtt` | `{"mqtt_broker":"mqtt://IP-LAPTOP:1767","mqtt_username":"","mqtt_password":""}` lưu NVS và khởi động lại ESP |
+| `POST /api/config/http` | `{"http_api_url":"http://IP-LAPTOP/pool_api/pool_api.php"}` lưu URL HTTP, không cần khởi động lại |
 
-## MQTT control
+## Điều khiển MQTT
 
-The broker and API URL start empty. Enter `mqtt://IP-LAPTOP:1767` and `http://IP-LAPTOP/pool_api/pool_api.php` on the local dashboard at `http://192.168.4.1`, or use Android Settings with the ESP IP. The Mosquitto sample listener allows anonymous clients; leave username and password empty for it. MQTT settings are saved in NVS and take effect after the automatic restart. The password is never returned by the config API. Android uses `tcp://IP-LAPTOP:1767` for the same broker. MQTT TCP and HTTP are unencrypted and intended for a trusted LAN.
+Broker và URL API ban đầu để trống. Nhập `mqtt://IP-LAPTOP:1767` và `http://IP-LAPTOP/pool_api/pool_api.php` trên web ESP, hoặc dùng Cài đặt của app với IP ESP. Cấu hình Mosquitto mẫu cho phép kết nối không có tài khoản; để trống tên đăng nhập và mật khẩu. ESP lưu MQTT vào NVS rồi tự khởi động lại để áp dụng. API không trả mật khẩu đã lưu. App Android dùng `tcp://IP-LAPTOP:1767` cho cùng broker. MQTT TCP và HTTP này không mã hóa, phù hợp mạng LAN tin cậy.
 
-Publish an exact one-byte payload: `1` means ON/enabled; `0` means OFF/disabled.
+Gửi payload đúng một ký tự: `1` để bật, `0` để tắt.
 
-| Topic | Control |
+| Topic | Chức năng |
 | --- | --- |
-| `smartpool/cmd/bom_vao` | Relay 1 / pump in |
-| `smartpool/cmd/bom_ra` | Relay 2 / pump out |
-| `smartpool/cmd/temperature_enabled` | DS18B20 measurement |
-| `smartpool/cmd/water_level_enabled` | Analog water level measurement |
+| `smartpool/cmd/bom_vao` | Relay 1 / bơm vào |
+| `smartpool/cmd/bom_ra` | Relay 2 / bơm ra |
+| `smartpool/cmd/temperature_enabled` | Bật/tắt đo DS18B20 |
+| `smartpool/cmd/water_level_enabled` | Bật/tắt đo mực nước analog |
 
-Pump commands must use retain=false. Retained ON messages delivered after subscription are ignored, preventing an old command from starting a pump after reconnect. Sensor commands may be retained to reapply the desired measurement settings after reconnect or reboot. Local sensor enable settings are otherwise reset to enabled at boot.
+Lệnh bơm phải dùng `retain=false`. Firmware bỏ qua lệnh bật bơm có retain khi nhận lại sau khi đăng ký topic, tránh bật bơm từ lệnh cũ. Lệnh cảm biến có thể retained để khôi phục trạng thái mong muốn sau khi kết nối lại hoặc khởi động lại; nếu không, cảm biến mặc định bật lúc khởi động.
 
-Both pumps may run simultaneously when interlock is OFF (the firmware default). Android `interlock:1` in thresholds or Sync All persists a mutual-exclusion rule for MQTT, local web, automatic control and boot; `interlock:0` permits concurrent operation. Each MQTT topic changes only its own relay, preserving the other relay state. Loss of Wi-Fi or MQTT stops remote-owned pumps; a pump explicitly operated from the local dashboard continues independently of the broker. The local dashboard can enable independent sensor-based automation for either pump. Manual relay commands pause that channel's automation for the current boot.
+Mặc định `interlock` tắt nên hai bơm có thể chạy đồng thời. Gửi `interlock:1` trong cấu hình ngưỡng hoặc Đồng bộ tất cả để lưu quy tắc chỉ cho một bơm chạy, áp dụng cho MQTT, web, tự động hóa và khởi động; `interlock:0` cho phép chạy đồng thời. Mỗi topic bơm chỉ đổi relay tương ứng. Mất Wi-Fi/MQTT dừng bơm do MQTT điều khiển. Web local có thể thiết lập tự động hóa riêng cho từng bơm; lệnh điều khiển relay thủ công tạm dừng tự động hóa của bơm đó cho tới khi lưu áp dụng lại hoặc khởi động lại.
 
-Subscribe to `smartpool/status` for retained state (QoS 1):
+Đăng ký `smartpool/status` để nhận trạng thái retained, QoS 1:
 
 ```json
 {"online":1,"bom_vao_control":0,"bom_ra_control":0,"temperature_enabled":1,"water_level_enabled":1}
 ```
 
-The MQTT last will reports only `online:0`. Relay and sensor fields are omitted because they may still be controlled locally after the broker disconnects. `smartpool/telemetry` publishes measurement samples without retain; unavailable readings are JSON null on MQTT. State-only changes use MQTT status so Android does not clear its sensor display. MQTT water states are 0/1/2 (below/in range/above the saved raw ADC bounds); HTTP storage retains its existing binary water contract.
+Thông báo mất kết nối (LWT) chỉ mang `online:0`, vì relay và cảm biến có thể tiếp tục được điều khiển tại chỗ. `smartpool/telemetry` gửi mẫu đo không retained; dữ liệu không đọc được có giá trị JSON `null`. Thay đổi chỉ liên quan đến trạng thái được gửi qua `smartpool/status` để app không xóa số đo đang hiển thị. MQTT dùng trạng thái nước 0/1/2 (dưới/trong/trên khoảng ADC raw đã lưu); HTTP vẫn dùng giá trị nước nhị phân theo hợp đồng API hiện có.
 
-## HTTP storage contract
+## Dữ liệu gửi tới HTTP/XAMPP
 
-The external HTTP API is used for storage uploads only; remote commands come from MQTT. The separate on-device web server provides local control regardless of the HTTP storage switch. The previous HTTP command polling mode is removed. Configure the initial backend endpoint with `CONFIG_POOL_API_URL`; Android MQTT `UPDATE_HTTP` can persistently override the upload URL.
+API HTTP bên ngoài chỉ dùng để lưu dữ liệu; lệnh điều khiển từ xa đi qua MQTT. Web local vẫn điều khiển được khi tắt tính năng gửi HTTP. Firmware không còn cơ chế hỏi lệnh HTTP. URL ban đầu có thể đặt bằng `CONFIG_POOL_API_URL`, rồi thay đổi bằng Cài đặt app, `POST /api/config/http` hoặc MQTT `UPDATE_HTTP`.
 
-The firmware POSTs `application/json` on each measurement interval, including when both sensors are disabled or unavailable. It also creates a state-only sample when a command changes device state or the MQTT connection changes. Example payload:
+Firmware POST `application/json` theo mỗi chu kỳ đo, kể cả khi cảm biến bị tắt hoặc không đọc được. Khi lệnh làm đổi trạng thái thiết bị hoặc MQTT đổi kết nối, firmware cũng tạo mẫu chỉ có trạng thái. Ví dụ:
 
 ```json
 {"sample_id":"1234567800000001","nhiet_do":26.50,"muc_nuoc":1,"muc_nuoc_raw":2400,"bom_control":0,"bom_out_control":0,"temperature_enabled":1,"water_level_enabled":1,"online":1}
 ```
 
-`bom_control` and `bom_out_control` correspond to relay 1 and relay 2. For HTTP uploads, unavailable sensor fields are omitted, including in state-only samples. This supports the deployed PHP API, which rejects JSON null in numeric fields. Missing fields must not be interpreted as a new zero reading. MQTT telemetry still uses JSON null for missing readings. The local dashboard keeps the last successful temperature reading during a read failure and marks it as stale; before the first valid reading it shows a placeholder. A disabled sensor has its enable field set to 0; an enabled but unavailable sensor has its enable field set to 1 and its reading set to null. `online` records Wi-Fi connectivity when the sample was captured. Each sample captures relay and sensor state at that moment, so retries do not rewrite historical state using current relay values.
+`bom_control` và `bom_out_control` tương ứng relay 1 và relay 2. Trong HTTP, trường cảm biến không đọc được sẽ bị bỏ khỏi JSON, kể cả mẫu chỉ có trạng thái; không được hiểu trường thiếu là số 0 mới. MQTT dùng `null` cho số đo thiếu. Web local giữ nhiệt độ đọc thành công gần nhất và đánh dấu đã cũ; trước lần đọc hợp lệ đầu tiên, nó hiển thị ký hiệu thay thế. Cảm biến bị tắt có cờ bật bằng 0; cảm biến bật nhưng chưa đọc được có cờ bằng 1 và số đo MQTT bằng `null`. `online` là trạng thái Wi-Fi khi mẫu được tạo. Mỗi mẫu giữ trạng thái relay/cảm biến ở thời điểm đó, nên gửi bù không ghi đè lịch sử bằng trạng thái hiện tại.
 
-Uploads run in a separate task. Failed uploads enter the existing NVS queue (128 samples); the oldest is dropped when full. A 16-sample RAM inbox buffers new samples while HTTP is busy; if that inbox fills, new samples are dropped with a warning. The inbox is not retained across reboot. Pending NVS samples are retried even when both sensors are disabled. Firmware v1 queued readings are migrated without inventing historical device state; their POST payload omits the state fields.
+Việc tải lên chạy ở tác vụ riêng. Mẫu gửi lỗi vào hàng đợi NVS tối đa **128 mẫu**, đầy thì bỏ mẫu cũ nhất. Bộ đệm RAM tối đa **16 mẫu** nhận dữ liệu mới khi HTTP bận; đầy thì bỏ mẫu mới và ghi cảnh báo. RAM không tồn tại qua khởi động lại. NVS tiếp tục gửi bù dù cả hai cảm biến đang tắt. Mẫu tồn từ firmware phiên bản 1 được chuyển đổi mà không suy đoán trạng thái thiết bị cũ; JSON của chúng không có các trường trạng thái.
 
-The server must accept these fields, treat omitted readings as unavailable, deduplicate retries by `sample_id`, and return HTTP 200 only after persistence. Store historical samples separately from current device state when replaying a backlog. A device cannot send HTTP while disconnected: infer current offline status on the server using a last-seen timeout or consume the MQTT will. The PHP API and database schema are in `../backend/`.
+Máy chủ cần chấp nhận trường cảm biến bị thiếu, tránh ghi trùng theo `sample_id`, và chỉ trả HTTP 200 sau khi lưu thành công. Khi xử lý dữ liệu gửi bù, lưu lịch sử tách khỏi trạng thái thiết bị mới nhất. Khi ESP mất kết nối, máy chủ có thể suy ra trạng thái offline từ thời gian nhận mẫu gần nhất hoặc MQTT LWT. API PHP và schema CSDL ở [`backend`](../backend/).
 
-## Build and verify
+## Biên dịch và kiểm tra
 
-From an ESP-IDF 5.5.6 terminal:
+Trong cửa sổ lệnh ESP-IDF 5.5.6:
 
 ```text
 idf.py build
 idf.py -p COM5 flash monitor
 ```
 
-Replace `COM5` with the board port. The target is ESP32-S3. The large single-app partition (1500 KiB) accommodates MQTT/TLS and HTTP; NVS and PHY offsets are unchanged. Flash the partition table along with the app using the command above. For a clean checkout without `sdkconfig`, run `idf.py set-target esp32s3` first.
+Thay `COM5` bằng cổng của bo mạch. Đích biên dịch là ESP32-S3. Phân vùng ứng dụng 1500 KiB đủ cho MQTT/TLS và HTTP; vị trí NVS/PHY không đổi. Lệnh `flash` trên nạp cả bảng phân vùng. Với bản mã nguồn mới chưa có `sdkconfig`, chạy `idf.py set-target esp32s3` trước.
 
-Feature configuration checks (in an ESP-IDF terminal, after building):
+Sau khi biên dịch, kiểm tra cấu hình tính năng:
 
 ```text
 python tests/check_feature_config.py
 ```
 
-This checks 512 Kconfig combinations and uses the target compiler to check seven changed source files under ten mixed configurations, including all four per-channel relay polarity combinations.
+Chương trình kiểm tra 512 tổ hợp Kconfig và biên dịch kiểm tra bảy tệp C dưới mười cấu hình hỗn hợp, gồm bốn tổ hợp mức kích của hai relay. Trên phần cứng, kiểm tra trạng thái bơm lúc khởi động, từng topic MQTT, khả năng bật hai bơm đồng thời khi không có interlock, và việc tắt bơm do MQTT điều khiển khi mất kết nối. Tắt/bật từng cảm biến, ngắt/khôi phục API để kiểm tra hàng đợi gửi bù và `sample_id`. Kiểm tra ADC trên/dưới ngưỡng đã hiệu chuẩn và tháo/lắp lại DS18B20.
 
-On hardware, verify relays start in the selected initial state (both OFF by default) and follow their MQTT topics, both pumps can run simultaneously and switching either OFF leaves the other running, and disconnecting MQTT/Wi-Fi stops remote-owned pumps. Toggle both sensor topics and check that readings stop/resume while HTTP continues reporting enable and relay state. Disconnect the API, change states, restore the API, and verify queued samples preserve the original states and deduplicate on retry. Test ADC raw values above/below the calibrated threshold and DS18B20 removal/reconnection.
-
-For browser tests with a local simulated API (Windows with Chrome installed):
+Kiểm tra web với API mô phỏng trên Windows có Chrome:
 
 ```text
 python tests/check_dashboard.py
 ```
 
-Desktop/mobile screenshots are saved under `build/ui-check`. Test AP association, wrong router credentials, router loss/recovery, STA-off persistence across reboot, Wi-Fi scanning while connected to the AP, and physical relay behavior on the ESP32 separately.
+Ảnh chụp giao diện máy tính/điện thoại được lưu trong `build/ui-check`. Cần kiểm tra riêng trên bo mạch: kết nối AP, mật khẩu router sai, mất/khôi phục router, lưu trạng thái STA tắt qua khởi động lại, quét Wi-Fi khi dùng AP và hoạt động relay thật.
 
-## HTTP 404 and queue troubleshooting
+## Xử lý lỗi HTTP 404 và hàng đợi
 
-The endpoint starts empty and must be configured. If `backend/pool_api.php` is deployed at `C:\xampp\htdocs\pool_api\pool_api.php`, use `http://IP-LAPTOP/pool_api/pool_api.php`, where `IP-LAPTOP` is the current Wi-Fi IPv4 address from Windows `ipconfig`. `/phpmyadmin` is the database administration UI and is not the telemetry endpoint. HTTP 404 means the server was reached but the requested PHP path was not found.
+URL API mặc định trống. Nếu `backend/pool_api.php` được chép vào `C:\xampp\htdocs\pool_api\pool_api.php`, dùng `http://IP-LAPTOP/pool_api/pool_api.php`, với `IP-LAPTOP` là IPv4 hiện tại của card Wi-Fi Windows từ `ipconfig`. `/phpmyadmin` là trang quản lý CSDL, không phải API nhận dữ liệu. HTTP 404 nghĩa là đã tới máy chủ nhưng không tìm thấy đường dẫn PHP yêu cầu.
 
-After a corrected URL is saved through the local dashboard or `POST /api/config/http`, the existing queue retries automatically. No NVS erase is needed. A full queue drops the oldest sample while new samples arrive; fixing the endpoint allows the backlog to drain. Confirm the deployed PHP file and schema match the versions in `../backend/`.
+Sau khi sửa URL trên web local hoặc qua `POST /api/config/http`, hàng đợi tự gửi lại; không cần xóa NVS. Khi đầy, NVS bỏ mẫu cũ nhất; sửa đúng địa chỉ API giúp dữ liệu tồn được gửi dần. Kiểm tra tệp PHP và lược đồ CSDL đã triển khai khớp thư mục [`backend`](../backend/).
 
-## MQTT and HTTP status on the dashboard
+## Trạng thái MQTT và HTTP trên web
 
-The **Wi-Fi & sync** panel refreshes from `/api/status` every 2.5 seconds. MQTT distinguishes disabled, no broker configured (`missing_credentials`), waiting for router Wi-Fi, waiting for SNTP time when using TLS, connecting, connected, disconnected, and connection error. HTTP distinguishes disabled, waiting for Wi-Fi, not yet sent, sending, last send succeeded, and last send failed. HTTP is a per-request result, not a persistent connection indicator.
+Khung **Wi-Fi và đồng bộ** cập nhật từ `/api/status` mỗi 2,5 giây. MQTT phân biệt: tính năng tắt, chưa cấu hình broker (`missing_credentials`), đang chờ Wi-Fi router, chờ đồng bộ giờ nếu dùng TLS, đang kết nối, đã kết nối, mất kết nối và lỗi. HTTP phân biệt: tính năng tắt, chờ Wi-Fi, chưa gửi lần nào, đang gửi, lần gần nhất thành công và lần gần nhất lỗi. Trạng thái HTTP là kết quả từng yêu cầu, không phải một kết nối liên tục.
 
-The panel includes the last HTTP response code or transport error, ages of the last completed request and last successful send, and the number of waiting samples (NVS backlog plus the RAM inbox; the NVS count updates when a delivered batch is removed). Historical success remains visible with its age, while losing router Wi-Fi changes the current badge to waiting rather than leaving a green status. Losing contact with the device itself clears both service badges to unknown. Local status polling does not create extra telemetry uploads or change the 60/5-second sampling intervals.
+Web hiển thị mã HTTP hoặc lỗi truyền tải gần nhất, thời gian từ yêu cầu hoàn tất gần nhất và lần gửi thành công gần nhất, cùng số mẫu đang chờ trong NVS/RAM. Khi Wi-Fi mất, nhãn hiện tại chuyển sang chờ nhưng thời gian thành công trước đó vẫn được giữ. Khi không truy cập được ESP, hai nhãn dịch vụ chuyển sang chưa xác định. Việc web đọc trạng thái không tạo thêm mẫu hoặc đổi chu kỳ đo 60/5 giây.
 
-Additional `/api/status` fields: `mqtt_state`, `http_state`, `http_status_code`, `http_error`, `http_last_attempt_age_seconds`, `http_last_success_age_seconds`, and `http_queued_samples`. An age of -1 means no such request/success has occurred since boot.
+Các trường bổ sung của `/api/status`: `mqtt_state`, `http_state`, `http_status_code`, `http_error`, `http_last_attempt_age_seconds`, `http_last_success_age_seconds`, `http_queued_samples`. Giá trị thời gian `-1` nghĩa là chưa có yêu cầu hoặc lần gửi thành công nào kể từ khi khởi động.
 
-## MQTT waiting for SNTP time
+## Đồng bộ giờ khi dùng MQTT TLS
 
-Only MQTT over TLS (`mqtts://`) waits for a plausible UTC clock (2024-2099). The local Mosquitto sample uses `mqtt://IP-LAPTOP:1767` and does not require SNTP before connecting. For TLS, firmware starts SNTP after the station receives an IP address; router-provided NTP servers and configured fallback servers are available. Certificate verification remains enabled.
+Chỉ MQTT qua TLS (`mqtts://`) mới đợi đồng hồ UTC hợp lệ (2024–2099). Mosquitto mẫu trên laptop dùng `mqtt://IP-LAPTOP:1767` nên không cần chờ SNTP. Khi dùng TLS, ESP khởi động SNTP sau khi nhận IP; có thể dùng máy chủ NTP do router cung cấp hoặc máy chủ dự phòng đã cấu hình. Firmware vẫn kiểm tra chứng chỉ.
 
-For a TLS broker when DNS or outgoing UDP port 123 is blocked, use **Sync time from browser** on the local dashboard. Set the phone/computer clock correctly first. The button submits UTC epoch seconds to `POST /api/time`; the API requires an integer in 2024-2099 and updates the system clock. This manual fallback is needed again after a cold reboot if NTP remains unavailable.
+Nếu DNS hoặc UDP cổng 123 bị chặn khi dùng TLS, dùng nút **Đồng bộ giờ từ trình duyệt** trên web local. Chỉnh đúng giờ điện thoại/máy tính trước. Nút gửi giây Unix UTC tới `POST /api/time`; API chỉ nhận số nguyên tương ứng năm 2024–2099. Nếu NTP tiếp tục không hoạt động, cần thao tác lại sau khi ESP mất nguồn và khởi động mới.
 
-Expected logs: `SNTP started after IP`, followed by `SNTP synchronized`, then `MQTT TLS started after time synchronization`. The manual path logs `Clock set from local browser`. If TLS still fails after a correct clock, check the separate MQTT TLS/broker error instead of disabling verification.
+Log bình thường khi dùng TLS: `SNTP started after IP`, `SNTP synchronized`, rồi `MQTT TLS started after time synchronization`. Cách đồng bộ từ web ghi `Clock set from local browser`. Nếu TLS vẫn lỗi sau khi giờ đã đúng, kiểm tra lỗi TLS/broker cụ thể.
 
-## Per-pump automatic control
+## Tự động hóa từng bơm
 
-Open **Automatic pump setup** on the local dashboard. Each pump has independent water and temperature conditions for starting and stopping. Enabled conditions within each group use OR: either sensor can start the pump, and either stop condition can stop it. Set a direction (at/below or at/above) and threshold for each enabled condition. Automation is disabled by default. Water uses raw ADC 0-4095; temperature uses Celsius (-55 to 125). Calibrate the water sensor first. Analog ADC alone cannot reliably distinguish a disconnected sensor from a valid dry reading.
+Mở phần **Cấu hình bơm tự động** trên web local. Mỗi bơm có điều kiện mực nước và nhiệt độ riêng để bật/tắt. Trong mỗi nhóm, các điều kiện được kết hợp theo **HOẶC**: một điều kiện bật đạt là đủ để chạy, một điều kiện dừng đạt là đủ để dừng. Chọn hướng so sánh (nhỏ hơn/bằng hoặc lớn hơn/bằng) và ngưỡng cho từng điều kiện. Tự động hóa mặc định tắt. Mực nước dùng ADC raw 0–4095; nhiệt độ dùng °C từ -55 đến 125. Cần hiệu chuẩn nước trước; ADC analog đơn lẻ khó phân biệt cảm biến bị ngắt với giá trị cạn hợp lệ.
 
-- **Duration:** start when either enabled start condition is met and run for the configured seconds.
-- **Threshold:** start when either enabled start condition is met; stop when either enabled stop condition is met. The duration field is still the maximum run time. If the same sensor is used in both groups, its stop condition must have the opposite direction with a separated threshold.
-- If a selected stop sensor becomes unavailable while running, the pump stops safely. A start is blocked while a stop condition is already met. After any run, all enabled start conditions must become valid and clear before a new run is armed.
-- Time limits and sensor validity are evaluated every 250 ms in a separate task. Sensor thresholds are evaluated against the existing measurement cadence (60 seconds idle / 5 seconds pumping by default); the timer does not wait for a sensor measurement to stop a pump.
-- **Save and apply** persists both rule configurations atomically to NVS, stops the selected automatic/transitioning channel, requests a fresh sample, and rearms that channel. Enabled rules wait for a fresh reading after boot. Automation takes precedence over an initial-ON boot setting for that channel until a valid reading is available.
-- Manual web/MQTT relay commands pause automation for the target channel, including OFF commands. Stop-all and explicit Wi-Fi mode/credential transitions pause both. Parameters and enable settings remain saved; save/apply to resume, or reboot to resume an enabled saved rule. To keep automation disabled across reboot, uncheck it and save. Manual runs are not subject to the automatic rule's timer/threshold.
-- Automatic runs continue without MQTT or router connectivity. Both pumps may operate simultaneously when interlock is OFF; otherwise a blocked automatic pump waits without consuming its trigger or run-time budget. A disabled relay or sensor in menuconfig cannot be used to enable a rule; disabling a sensor at runtime stops any automatic run that depends on it.
+- **Dừng theo thời gian:** bắt đầu khi một điều kiện bật đạt và chạy trong số giây đã cấu hình.
+- **Dừng theo ngưỡng:** bắt đầu khi một điều kiện bật đạt; dừng khi một điều kiện dừng đạt. Thời gian cấu hình vẫn là giới hạn chạy tối đa. Nếu cùng cảm biến dùng cho cả hai nhóm, hướng dừng phải ngược hướng bật và ngưỡng cần cách nhau để tạo khoảng trễ.
+- Nếu cảm biến được chọn làm điều kiện dừng không còn dữ liệu khi bơm đang chạy, bơm dừng. Không bắt đầu nếu điều kiện dừng đã đạt. Sau mỗi lần chạy, các điều kiện bật phải trở về trạng thái chưa đạt rồi mới được kích hoạt lại.
+- Tác vụ riêng kiểm tra giới hạn thời gian và tình trạng cảm biến mỗi 250 ms. Ngưỡng cảm biến dựa trên chu kỳ lấy mẫu 60/5 giây; bộ đếm thời gian không chờ mẫu mới để tắt bơm.
+- **Lưu và áp dụng** lưu cả hai bộ quy tắc vào NVS, dừng bơm đang tự động hóa hoặc chuyển trạng thái, yêu cầu mẫu mới rồi cho bơm đó sẵn sàng lại. Sau khi khởi động, quy tắc bật phải đợi mẫu mới. Với bơm có quy tắc tự động, quy tắc này được ưu tiên hơn lựa chọn bật lúc khởi động cho đến khi có số đo hợp lệ.
+- Lệnh relay thủ công qua web/MQTT, kể cả lệnh tắt, tạm dừng tự động hóa của bơm đích. Tắt cả hai bơm hoặc đổi chế độ/thông tin Wi-Fi sẽ tạm dừng cả hai. Tham số vẫn được lưu; bấm lưu/áp dụng hoặc khởi động lại để tiếp tục. Muốn tắt tự động hóa qua lần khởi động sau, bỏ chọn và lưu. Bơm chạy thủ công không chịu bộ đếm/ngưỡng của quy tắc tự động.
+- Bơm tự động có thể chạy khi mất MQTT hoặc router. Nếu interlock tắt, hai bơm có thể cùng chạy; nếu bật, bơm bị chặn sẽ chờ mà không dùng mất lượt kích hoạt hoặc thời gian chạy. Không thể bật quy tắc dùng relay/cảm biến bị tắt trong `menuconfig`; tắt cảm biến lúc chạy sẽ dừng bơm tự động phụ thuộc vào nó.
 
-Example: inlet starts when water ADC <=1500 **or** temperature >=30 C, stops when water ADC >=2500 **or** temperature <=28 C, with a 300-second maximum. Defaults remain OFF until explicitly enabled.
+Ví dụ: bơm vào chạy khi ADC nước ≤1500 **hoặc** nhiệt độ ≥30 °C; dừng khi ADC nước ≥2500 **hoặc** nhiệt độ ≤28 °C; thời gian tối đa 300 giây. Quy tắc mặc định vẫn tắt đến khi được bật rõ ràng.
 
-`POST /api/automation` accepts the complete rule for one channel:
+`POST /api/automation` nhận đầy đủ quy tắc cho một bơm:
 
 ```json
 {"channel":1,"enabled":true,"start_conditions":{"water":{"enabled":true,"comparison":"below","threshold":1500},"temperature":{"enabled":true,"comparison":"above","threshold":30}},"stop_conditions":{"water":{"enabled":true,"comparison":"above","threshold":2500},"temperature":{"enabled":true,"comparison":"below","threshold":28}},"stop_mode":"threshold","duration_seconds":300}
 ```
 
-Use channel 1 or 2; comparison `below` or `above`; stop mode `duration` or `threshold`. The API still accepts the earlier single-sensor request format. `/api/status` includes an `automation` array with both condition groups, paused/running flags, current and last-stop reasons, and remaining seconds. Runtime state and timers reset on reboot; configuration survives in NVS. Existing one-sensor rules are migrated when the new firmware boots. HTTP/MQTT telemetry continues reporting actual commanded relay states.
+`channel` là 1 hoặc 2; `comparison` là `below` hoặc `above`; `stop_mode` là `duration` hoặc `threshold`. API vẫn nhận định dạng yêu cầu cũ chỉ có một cảm biến. `/api/status` có mảng `automation` gồm hai nhóm điều kiện, cờ tạm dừng/đang chạy, lý do hiện tại và lần dừng trước, cùng số giây còn lại. Trạng thái đang chạy và bộ đếm mất sau khi khởi động lại, nhưng cấu hình giữ trong NVS. Quy tắc một cảm biến cũ được chuyển đổi khi chạy firmware mới. HTTP/MQTT tiếp tục báo trạng thái relay thực tế được ra lệnh.
 
-Android can also configure these rules without the local web page. Publish an `UPDATE_AUTOMATION` JSON payload to `smartpool/config/automation` with QoS 1 and **retain disabled**; include `req_id`, integer Unix `timestamp`, `channel` (1 or 2), `enabled`, `stop_mode`, `duration_seconds`, and the same complete `start_conditions` / `stop_conditions` objects shown above. The firmware validates the rule, stores it in NVS, applies it, then publishes the result to `smartpool/ack`. Retained automation commands are rejected to prevent stale rules from being applied after reconnect. The retained `smartpool/status` payload includes the two current rules and runtime state so clients can load them over MQTT.
+Android cũng có thể lưu quy tắc qua `smartpool/config/automation`. Gửi JSON `UPDATE_AUTOMATION` với QoS 1, **không retain**, gồm `req_id`, `timestamp` Unix nguyên, `channel`, `enabled`, `stop_mode`, `duration_seconds`, `start_conditions` và `stop_conditions` đầy đủ như ví dụ. ESP kiểm tra, lưu NVS, áp dụng rồi trả kết quả trên `smartpool/ack`. Lệnh tự động hóa retained bị từ chối để tránh áp dụng lại quy tắc cũ. `smartpool/status` retained chứa hai quy tắc và trạng thái đang chạy để app đọc lại.
 
-Host policy tests run the actual C implementation independently of ESP hardware:
+Kiểm tra logic C trên máy tính, không cần phần cứng ESP:
 
 ```sh
 cc -std=c11 -Wall -Wextra -Werror -Imain main/pump_auto.c tests/test_pump_auto.c -o build/pump_auto_tests
 ./build/pump_auto_tests
 ```
 
-On Windows the same test can be compiled/run in Ubuntu WSL. The dashboard test covers both forms, unsaved edits across polling, OR conditions, invalid hysteresis, timed mode, manual override, stop-all, and rearming. Board tests are still needed for physical relay operation, sensor disconnection, ADC calibration, and NVS persistence across power cycles.
+Trên Windows có thể biên dịch/chạy trong Ubuntu WSL. Kiểm tra web bao gồm cả hai biểu mẫu, nội dung chưa lưu khi trang tự cập nhật, điều kiện HOẶC, khoảng trễ không hợp lệ, dừng theo thời gian, điều khiển thủ công, tắt tất cả và kích hoạt lại. Vẫn cần kiểm tra relay thật, ngắt cảm biến, hiệu chuẩn ADC và lưu NVS qua lần mất nguồn trên bo mạch.
 
+## Cấu hình MQTT từ Android
 
-## Android MQTT configuration and review
+Xem [giao thức MQTT hiện tại](../README_MQTT_ESP32.md) và [hướng dẫn Android](../android-app/README_MQTT_ESP32.md) để biết topic, URI, ACK và đồng bộ endpoint.
 
-See [the current MQTT protocol](../README_MQTT_ESP32.md) and [Android configuration guide](../android-app/README_MQTT_ESP32.md) for topics, URI formats, ACK handling and endpoint synchronization.
+Firmware nhận `smartpool/config/thresholds`, `/wifi`, `/device`, `/http` và `smartpool/config` (`CONFIG_UPDATE_ALL`), kiểm tra rồi lưu NVS, sau đó phát `smartpool/ack` với cùng `req_id`, `action` tương ứng và `SUCCESS`/`ERROR`. ACK và kết quả quét Wi-Fi không retained. Tác vụ quét Wi-Fi chạy ngoài MQTT callback. Đổi URL HTTP không đổi chu kỳ lấy mẫu. Ngưỡng cảnh báo trên Android dùng để phân loại số đo MQTT, không sửa quy tắc tự động hóa từng bơm.
 
-The firmware now accepts `smartpool/config/thresholds`, `/wifi`, `/device`, `/http`, and `smartpool/config` (`CONFIG_UPDATE_ALL`), saves validated settings in NVS, and publishes `smartpool/ack` with the same `req_id`, expected `action`, and explicit `SUCCESS`/`ERROR`. ACKs and scan results are not retained. Wi-Fi scanning runs outside the MQTT callback. HTTP URL changes preserve the configured sampling intervals and storage-only role. Android alert thresholds classify MQTT readings and do not modify per-pump automation rules.
+## Công tắc interlock trên Android
 
+`interlock:0/1` được áp dụng từ `smartpool/config/thresholds` hoặc phần `thresholds` trong Đồng bộ tất cả. Nếu thiếu trường này, giữ giá trị cũ. Giá trị lưu NVS; MQTT status/ACK báo giá trị thực và `/api/status` trả boolean `interlock`. Web local hiển thị chế độ hiện tại.
 
-## Android interlock switch
+Khi interlock bật, lệnh thủ công bật bơm thứ hai bị từ chối và bơm đầu tiếp tục chạy. Bơm tự động chờ bơm kia dừng; bộ đếm và kiểm tra điều kiện dừng vẫn hoạt động. Nếu hai quy tắc cùng kích hoạt, bơm 1 được xét trước. Nếu bật interlock trong lúc cả hai bơm đang chạy, firmware dừng cả hai và tạm dừng tự động hóa đến khi lưu/áp dụng hoặc khởi động lại. Interlock đã lưu được ưu tiên hơn trạng thái khởi động `BOTH_ON`, nên cả hai relay giữ tắt lúc khởi động.
 
-`interlock:0/1` is applied from `smartpool/config/thresholds` and the `thresholds` object in Sync All. Omission preserves the current setting. It is stored in NVS; MQTT status/ACK report its actual value, and local `/api/status` returns boolean `interlock`. The dashboard shows the current mode.
+Cấu hình MQTT phiên bản 1 được chuyển đổi mà vẫn giữ Wi-Fi, HTTP và dữ liệu thiết bị. Interlock cũ mặc định tắt cho đến khi nhận cấu hình ngưỡng mới/retained; timestamp của nhóm ngưỡng cũ được đặt lại một lần vì phiên bản 1 bỏ qua trường này. Cấu hình mới dùng phiên bản 2. Hai cập nhật trong cùng một giây được xử lý theo thứ tự nhận; bản retained phát lại có cùng timestamp nhưng khác nội dung bị từ chối.
 
-When ON, a manual command to start the second pump is rejected and the first pump keeps running. Automatic starts wait for the other channel to stop; existing run timers and sensor-stop checks continue. When both automatic rules trigger together, channel 1 is evaluated first. If interlock is enabled while both pumps are already ON, both are stopped and automation is paused until save/apply or reboot. A saved interlock takes precedence over a BOTH_ON boot setting, keeping both outputs OFF at boot.
+Đồng bộ tất cả có thể gửi `"wifi":{"ssid":"","password":""}` khi Android chưa lưu Wi-Fi router. Cặp rỗng này được bỏ qua, không đổi Wi-Fi hoặc timestamp của nhóm; thông tin thiết bị, ngưỡng và HTTP vẫn được áp dụng. Gửi riêng `UPDATE_WIFI` với SSID rỗng vẫn không hợp lệ. Mẫu hồi quy nằm trong `tests/fixtures/sync_all_empty_wifi.json`.
 
-Version 1 MQTT settings migrate without losing Wi-Fi, HTTP or device values. Their interlock defaults OFF until a retained/new threshold configuration arrives; that group's old timestamp is reset once because v1 ignored the field. New settings use version 2, in the same blob layout. Live updates in one second are accepted in receipt order; retained replays with the same timestamp and conflicting values remain rejected.
+## Điều kiện để điều khiển qua MQTT
 
-Sync All may include `"wifi":{"ssid":"","password":""}` when Android has no saved router credentials. That exact blank section is skipped without modifying Wi-Fi or its timestamp; device, thresholds and HTTP settings still apply. Standalone `UPDATE_WIFI` with an empty SSID remains invalid. The MQTT regression test includes the reported Android payload in `tests/fixtures/sync_all_empty_wifi.json`.
+Nút bơm và công tắc interlock trên Android cần app kết nối MQTT và nhận `online:1` của ESP trong phiên hiện tại. Chúng bị khóa khi mới mở app, mất kết nối hoặc ESP offline; phản hồi HTTP không thể mở khóa. Khi kết nối lại, app đợi trạng thái ESP mới thay vì dùng cờ online của phiên cũ. Lệnh cấu hình MQTT và quét Wi-Fi trong Cài đặt cần kết nối MQTT của màn hình đó; cấu hình broker/HTTP qua API local cần app truy cập được IP ESP.
 
+ESP kiểm tra trạng thái MQTT/Wi-Fi/STA cho cả lệnh bật/tắt bơm và cảm biến từ xa; khi mất kết nối, ESP bỏ qua lệnh MQTT đến hoặc đang chờ. Quy trình dọn dẹp khi ngắt kết nối vẫn có thể tắt bơm do MQTT điều khiển. Web local/AP và tự động hóa hoạt động độc lập với broker, theo quy tắc interlock và cảm biến đã cấu hình.
 
-## MQTT control availability
-
-The Android pump buttons and live interlock switch require a connected MQTT client and ESP32 `online:1` from the current session. They lock on startup, disconnect, or ESP32 offline. HTTP responses cannot reopen them. Reconnect waits for device status rather than reusing the previous session's online flag. MQTT configuration and Wi-Fi scan commands require the Settings screen's MQTT connection; broker and HTTP endpoint setup through the ESP local API requires IP connectivity to ESP instead.
-
-ESP32 validates MQTT/Wi-Fi/STA state for both ON and OFF commands and for remote sensor toggles. It ignores incoming/queued MQTT work when disconnected. Internal disconnect cleanup bypasses the remote-command gate so remote-owned pumps can always be stopped. As requested, the local/AP web and automatic operation remain independent of broker availability, subject to the configured interlock and sensor rules.
-
-`python tests/check_mqtt_control.py` generates `build/mqtt-control-test.c` from the actual firmware control functions. Compile it with `main/pump_auto.c` and `-Imain`, then run on a host C compiler (optionally ASan/UBSan). It checks all eight connectivity combinations, remote ON/OFF and sensors, local/AP controls while offline, disconnect cleanup preserving a local-owned pump, reconnect, and interlock. Android gate unit tests are in `../android-app/app/src/test/java/com/buiducluan23011767/ck/MqttControlGateTest.java`. Building Android requires a configured JDK and Android SDK.
+`python tests/check_mqtt_control.py` tạo `build/mqtt-control-test.c` từ hàm điều khiển thật của firmware. Biên dịch cùng `main/pump_auto.c` và `-Imain`, rồi chạy bằng trình biên dịch C trên máy tính; có thể bật ASan/UBSan. Bài kiểm tra bao gồm tám tổ hợp kết nối, lệnh bật/tắt và cảm biến từ xa, web local khi offline, ngắt/kết nối lại và interlock. Kiểm tra đơn vị của Android ở `../android-app/app/src/test/java/com/buiducluan23011767/ck/MqttControlGateTest.java`. Build Android cần JDK và Android SDK được cấu hình.

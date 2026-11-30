@@ -49,7 +49,7 @@ Sơ đồ dưới đây dùng **một nguồn 12 V** và hai nhánh hạ áp ri�
 
 DS18B20 có thể cấp VDD bằng 5 V, nhưng dây DQ nối GPIO9 của ESP32-S3 phải được kéo lên **3V3**, không kéo lên 5 V. Nếu dùng module DS18B20 có điện trở kéo lên tích hợp, kiểm tra điện áp DQ khi bus rảnh và vị trí nối điện trở trên module trước khi cắm vào ESP.
 
-## Cấu hình của project
+## Cấu hình của dự án
 
 Các mục firmware nằm trong `esp-firmware/main/Kconfig.projbuild` và chỉnh bằng `idf.py menuconfig`. `esp-firmware/sdkconfig.defaults` là giá trị mặc định cho cấu hình mới; `esp-firmware/sdkconfig` là cấu hình hiện có trên máy.
 
@@ -66,9 +66,9 @@ Các mục firmware nằm trong `esp-firmware/main/Kconfig.projbuild` và chỉn
 | `POOL_SETUP_AP_SSID` | `SmartPool-Setup` | `SmartPool-Setup` | Tên Wi-Fi cấu hình của ESP |
 | `POOL_SETUP_AP_PASSWORD` | `12345678` | `12345678` | Mật khẩu Wi-Fi cấu hình |
 | `POOL_API_URL` | Trống | Trống | Nhập URL XAMPP trên app hoặc local web ESP |
-| `POOL_MQTT_URI` | Trống | Trống | Nhập `mqtt://IP-LAPTOP:1767` cho ESP qua Settings app hoặc web local |
+| `POOL_MQTT_URI` | Trống | Trống | Nhập `mqtt://IP-LAPTOP:1767` cho ESP qua Cài đặt của app hoặc web local |
 
-Mosquitto mẫu trong `mqtt-broker/mosquitto.conf` nghe cổng TCP 1767 và cho phép anonymous. App dùng `tcp://IP-LAPTOP:1767`; ESP dùng `mqtt://IP-LAPTOP:1767`. Hai URI khác tiền tố vì hai thư viện MQTT sử dụng cú pháp khác nhau. Kết nối TCP này không mã hóa, chỉ dùng trong LAN tin cậy. API PHP dùng MySQL tại `localhost`; nếu cấu hình MySQL khác, cập nhật kết nối trong backend.
+Mosquitto mẫu trong `mqtt-broker/mosquitto.conf` nghe cổng TCP 1767 và cho phép kết nối không cần tài khoản. App dùng `tcp://IP-LAPTOP:1767`; ESP dùng `mqtt://IP-LAPTOP:1767`. Hai URI khác tiền tố vì hai thư viện MQTT sử dụng cú pháp khác nhau. Kết nối TCP này không mã hóa, chỉ dùng trong LAN tin cậy. API PHP dùng MySQL tại `localhost`; nếu cấu hình MySQL khác, cập nhật kết nối trong mã máy chủ.
 
 ## Cài đặt máy chủ và ứng dụng
 
@@ -76,17 +76,17 @@ Mosquitto mẫu trong `mqtt-broker/mosquitto.conf` nghe cổng TCP 1767 và cho 
 2. Chép backend vào `xampp/htdocs/pool_api/`. Chạy `ipconfig` trên laptop, lấy IPv4 của card Wi-Fi. Trên điện thoại cùng mạng, mở `http://IP-LAPTOP/pool_api/pool_api.php` và kiểm tra API trả về JSON.
 3. Tạo admin đầu tiên một lần bằng PHP CLI trên máy chạy MySQL (Windows/XAMPP: `C:\xampp\php\php.exe backend\create_admin.php`). Script chỉ chạy ở CLI, từ chối tạo thêm admin nếu đã có admin, và lưu mật khẩu dạng hash. Đăng nhập app bằng tài khoản đó; vào tab **Người dùng** để quản lý guest. Không có đăng ký công khai hoặc nút tự nâng quyền.
 4. Khởi động Mosquitto trên laptop bằng cấu hình cổng 1767; cho phép Apache cổng 80 và Mosquitto cổng 1767 qua Windows Firewall cho mạng Private.
-5. Build/flash firmware mới và cài APK mới. Trên app, nhập URL XAMPP `http://IP-LAPTOP/pool_api/pool_api.php` ở màn hình đăng nhập. Trong Settings, lưu MQTT cho app bằng `tcp://IP-LAPTOP:1767`.
-6. Nhập IP LAN của ESP trong Settings và nhấn **Đọc ESP và đồng bộ MQTT cho app**. Nút này chuyển broker `mqtt://` của ESP sang `tcp://` của app. Lưu broker ESP bằng `mqtt://IP-LAPTOP:1767` và URL XAMPP của ESP bằng cùng URL API ở bước 5. Nếu ESP chưa nối Wi-Fi nhà, kết nối AP `SmartPool-Setup`, nhập IP ESP `192.168.4.1` rồi cấu hình. Nếu broker có mật khẩu, nhập riêng vào app vì ESP không trả mật khẩu đã lưu.
+5. Biên dịch/nạp firmware mới và cài APK mới. Trên app, nhập URL XAMPP `http://IP-LAPTOP/pool_api/pool_api.php` ở màn hình đăng nhập. Trong Cài đặt, lưu MQTT cho app bằng `tcp://IP-LAPTOP:1767`.
+6. Nhập IP LAN của ESP trong Cài đặt và nhấn **Đọc ESP và đồng bộ MQTT cho app**. Nút này chuyển broker `mqtt://` của ESP sang `tcp://` của app. Lưu broker ESP bằng `mqtt://IP-LAPTOP:1767` và URL XAMPP của ESP bằng cùng URL API ở bước 5. Nếu ESP chưa nối Wi-Fi nhà, kết nối AP `SmartPool-Setup`, nhập IP ESP `192.168.4.1` rồi cấu hình. Nếu broker có mật khẩu, nhập riêng vào app vì ESP không trả mật khẩu đã lưu.
 
 ## Chuyển sang mạng Wi-Fi mới
 
 1. Cho laptop Windows kết nối Wi-Fi mới, chạy `ipconfig` và ghi lại **IPv4 Address** của card Wi-Fi đang dùng. Đây là `IP-LAPTOP`; nhập thủ công IP mới ở mọi URL bên dưới. XAMPP và Mosquitto đều chạy trực tiếp trên laptop, không cần Raspberry Pi.
-2. Mở XAMPP Control Panel, khởi động Apache và MySQL. Khởi động Mosquitto với [`mqtt-broker/mosquitto.conf`](mqtt-broker/mosquitto.conf), kiểm tra listener `1767` đang mở. Cho phép Apache TCP `80` và Mosquitto TCP `1767` qua Windows Firewall trên mạng Private. Đảm bảo điện thoại và ESP có thể truy cập laptop qua Wi-Fi mới; một số mạng khách chặn thiết bị giao tiếp với nhau.
+2. Mở bảng điều khiển XAMPP, khởi động Apache và MySQL. Khởi động Mosquitto với [`mqtt-broker/mosquitto.conf`](mqtt-broker/mosquitto.conf), kiểm tra cổng lắng nghe `1767` đang mở. Cho phép Apache TCP `80` và Mosquitto TCP `1767` qua Tường lửa Windows trên mạng riêng. Đảm bảo điện thoại và ESP có thể truy cập laptop qua Wi-Fi mới; một số mạng khách chặn thiết bị giao tiếp với nhau.
 3. Từ điện thoại trên cùng Wi-Fi, mở `http://IP-LAPTOP/pool_api/pool_api.php` để kiểm tra API. Địa chỉ này giả định đã chép file PHP vào `C:\xampp\htdocs\pool_api\`. Nếu dùng đường dẫn triển khai khác, nhập đúng URL thật cho cả app và ESP.
 4. Kết nối điện thoại với AP **SmartPool-Setup** nếu ESP chưa vào được Wi-Fi mới; mở `http://192.168.4.1` và lưu SSID/mật khẩu Wi-Fi mới. ESP giữ AP để cấu hình local; khi đã vào router, cũng có thể mở web tại IP LAN mới của ESP. Nếu cần, xem IP ESP trong trang web hoặc log UART. Tránh gửi lệnh đổi Wi-Fi qua MQTT cũ khi ESP và laptop đã ở hai mạng khác nhau.
-5. Trên web local ESP hoặc trong Settings app sau khi nhập đúng IP ESP, lưu MQTT của ESP là `mqtt://IP-LAPTOP:1767`, URL HTTP của ESP là `http://IP-LAPTOP/pool_api/pool_api.php`. Lưu MQTT làm ESP khởi động lại; chờ ESP vào Wi-Fi và broker. Mở `/api/status` tại IP ESP để xem `mqtt_state`, `http_state` và mã HTTP gần nhất.
-6. Trong app, cập nhật URL XAMPP của app thành `http://IP-LAPTOP/pool_api/pool_api.php` và MQTT của app thành `tcp://IP-LAPTOP:1767`. Có thể nhấn **Đọc ESP và đồng bộ MQTT cho app** nếu ESP đã cấu hình xong và app truy cập được IP ESP. Mật khẩu MQTT không được sao chép từ ESP sang app. Với Mosquitto mẫu anonymous, để trống username/password ở cả hai.
+5. Trên web local ESP hoặc trong Cài đặt của app sau khi nhập đúng IP ESP, lưu MQTT của ESP là `mqtt://IP-LAPTOP:1767`, URL HTTP của ESP là `http://IP-LAPTOP/pool_api/pool_api.php`. Lưu MQTT làm ESP khởi động lại; chờ ESP vào Wi-Fi và broker. Mở `/api/status` tại IP ESP để xem `mqtt_state`, `http_state` và mã HTTP gần nhất.
+6. Trong app, cập nhật URL XAMPP của app thành `http://IP-LAPTOP/pool_api/pool_api.php` và MQTT của app thành `tcp://IP-LAPTOP:1767`. Có thể nhấn **Đọc ESP và đồng bộ MQTT cho app** nếu ESP đã cấu hình xong và app truy cập được IP ESP. Mật khẩu MQTT không được sao chép từ ESP sang app. Với Mosquitto mẫu không yêu cầu tài khoản, để trống tên đăng nhập và mật khẩu ở cả hai.
 7. Kiểm tra app nhận `smartpool/status` với `online:1`, bật/tắt từng bơm và xác nhận dữ liệu mới xuất hiện trong API. Nếu laptop lại nhận IP khác, lặp lại cập nhật ở cả app và ESP; đặt DHCP reservation trên router chỉ là lựa chọn để giảm việc nhập lại.
 
 ## Cấu hình Wi-Fi cho ESP
@@ -109,7 +109,7 @@ Tab **Tự động hóa** trong Cài đặt app đọc quy tắc hiện tại t�
 
 ## Đăng nhập và quyền
 
-Tài khoản và role (`admin`/`guest`) được lưu trong MySQL `pool_users`; mật khẩu chỉ lưu dưới dạng `password_hash`, token phiên đăng nhập được lưu dạng hash trong `pool_user_sessions`. Admin đầu tiên được khởi tạo bằng `backend/create_admin.php`; tab **Người dùng** trong Cài đặt dành riêng cho admin để xem, thêm, sửa, khóa/mở khóa và xóa guest. Không có đăng ký tự do hoặc sửa tài khoản admin trong tab này. Tùy chọn **Ghi nhớ đăng nhập** lưu phiên riêng tư trên thiết bị và cấp phiên máy chủ 30 ngày; khi bỏ chọn, phiên chỉ có hạn 12 giờ. Đăng xuất chủ động sẽ xóa phiên đã ghi nhớ. Admin giữ toàn bộ giao diện cấu hình; guest chỉ thấy cảm biến/biểu đồ và điều khiển hai bơm, còn Settings/Automation, HTTP/MQTT diagnostics và thông tin IP/web local bị ẩn.
+Tài khoản và vai trò (`admin`/`guest`) được lưu trong MySQL `pool_users`; mật khẩu chỉ lưu dưới dạng `password_hash`, mã phiên đăng nhập được lưu dạng băm trong `pool_user_sessions`. Quản trị viên đầu tiên được khởi tạo bằng `backend/create_admin.php`; tab **Người dùng** trong Cài đặt dành riêng cho quản trị viên để xem, thêm, sửa, khóa/mở khóa và xóa khách. Không có đăng ký tự do hoặc sửa tài khoản quản trị viên trong tab này. Tùy chọn **Ghi nhớ đăng nhập** lưu phiên riêng tư trên thiết bị và cấp phiên máy chủ 30 ngày; khi bỏ chọn, phiên chỉ có hạn 12 giờ. Đăng xuất chủ động sẽ xóa phiên đã ghi nhớ. Quản trị viên thấy toàn bộ giao diện cấu hình; khách chỉ thấy cảm biến/biểu đồ và điều khiển hai bơm, còn Cài đặt/Tự động hóa, chẩn đoán HTTP/MQTT và thông tin IP/web local bị ẩn.
 
 Đăng nhập hiện gửi tới API HTTP của project nên chỉ dùng trong mạng tin cậy; trên mạng không tin cậy cần triển khai HTTPS. Role trong app giới hạn giao diện và thao tác trong app, không thay thế ACL cho MQTT broker hay xác thực cho các endpoint telemetry công khai hiện có.
 
@@ -133,4 +133,4 @@ Khi mất Wi-Fi hoặc API không phản hồi, ESP lưu mẫu chưa gửi vào 
 - **Mực nước thay đổi bất thường:** xem giá trị `Water ADC` trong log, kiểm tra dây AO/GND và đo điện áp AO tại GPIO10 (ADC1). Tách dây tín hiệu cảm biến khỏi dây cấp nguồn bơm và hiệu chỉnh lại ngưỡng trong `menuconfig` nếu cần.
 - **Lỗi xuất hiện khi bật bơm 5 V:** kiểm tra điện áp 5 V tại bơm và điện áp cấp cho ESP đúng lúc khởi động bơm. Để dây cấp bơm tách khỏi dây cấp ESP; nếu dùng chung một bộ hạ áp, kiểm tra dòng đầu ra của bộ hạ áp hoặc dùng hai nhánh hạ áp như sơ đồ trên.
 - **Không kết nối API:** kiểm tra IP máy XAMPP, Apache, đường dẫn PHP và tường lửa cổng 80. ESP in `HTTP API target` khi khởi động và `HTTP POST OK` khi gửi mẫu thành công.
-- **Không kết nối Mosquitto trên laptop:** kiểm tra IP laptop, listener cổng 1767, Windows Firewall, điện thoại/ESP cùng Wi-Fi, và URI `tcp://` trong app so với `mqtt://` trên ESP. Với tài khoản anonymous, để trống username/password ở cả hai nơi.
+- **Không kết nối Mosquitto trên laptop:** kiểm tra IP laptop, cổng lắng nghe 1767, Tường lửa Windows, điện thoại/ESP cùng Wi-Fi, và URI `tcp://` trong app so với `mqtt://` trên ESP. Với cấu hình mẫu không yêu cầu tài khoản, để trống tên đăng nhập/mật khẩu ở cả hai nơi.
