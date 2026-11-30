@@ -1,0 +1,103 @@
+% ==================================================
+% CHUONG 1: TONG QUAN DE TAI
+% Tep noi dung duoc chen vao tep main.tex bang \input{chuong1}
+% ==================================================
+
+Chương này giới thiệu lý do lựa chọn đề tài, mục tiêu, đối tượng, phạm vi và phương pháp thực hiện. Đồng thời, chương trình bày khái quát cấu trúc và nguyên lý hoạt động của hệ thống giám sát, điều khiển hồ bơi thông minh Smart Pool.
+
+% --------------------------------------------------
+\subsection{Đặt vấn đề và lý do chọn đề tài}
+\label{subsec:ly_do_chon_de_tai}
+
+Cùng với sự phát triển của công nghệ Internet vạn vật (Internet of Things -- IoT), việc kết nối cảm biến, bộ điều khiển và thiết bị điện tử để giám sát, điều khiển từ xa ngày càng được ứng dụng rộng rãi. Thông qua mạng Wi-Fi và các ứng dụng di động, người dùng có thể theo dõi thông tin cũng như điều khiển thiết bị mà không cần trực tiếp thao tác tại nơi lắp đặt.
+
+Trong quá trình vận hành hồ bơi, nhiệt độ và mực nước là những thông số cần được theo dõi. Bên cạnh đó, việc bổ sung nước sạch vào bể và đưa nước từ bể chính đến khu vực xử lý nước thải cũng cần được thực hiện phù hợp. Nếu các công việc này hoàn toàn dựa vào thao tác thủ công, người quản lý sẽ gặp bất tiện khi cần kiểm tra thường xuyên hoặc không có mặt tại khu vực hồ bơi.
+
+Xuất phát từ yêu cầu trên, em lựa chọn thực hiện đề tài \textbf{“Hệ thống giám sát và điều khiển hồ bơi thông minh (Smart Pool) sử dụng ESP32-S3, giao thức MQTT và ứng dụng Android”}. Hệ thống sử dụng ESP32-S3 làm bộ điều khiển trung tâm, kết hợp cảm biến nhiệt độ DS18B20, cảm biến mực nước và hai máy bơm. Người dùng có thể theo dõi thông tin và gửi lệnh điều khiển thông qua ứng dụng Android. Hai giao thức HTTP và MQTT được sử dụng để phục vụ trao đổi dữ liệu giữa các thành phần.
+
+Đề tài được lựa chọn vì có tính ứng dụng thực tiễn, đồng thời phù hợp với nội dung học phần. Quá trình thực hiện giúp em vận dụng kiến thức về lập trình nhúng, phát triển ứng dụng Android, cơ sở dữ liệu và truyền thông IoT vào việc xây dựng một mô hình hoàn chỉnh ở quy mô thực nghiệm.
+
+% --------------------------------------------------
+\subsection{Mục tiêu của đề tài}
+\label{subsec:muc_tieu_de_tai}
+
+\subsubsection{Mục tiêu tổng quát}
+
+Nghiên cứu, thiết kế và xây dựng mô hình Smart Pool có khả năng giám sát nhiệt độ, theo dõi mực nước và điều khiển hai máy bơm thông qua ứng dụng Android. Hệ thống sử dụng ESP32-S3 làm bộ điều khiển trung tâm, kết hợp truyền thông HTTP và MQTT để trao đổi dữ liệu, cập nhật trạng thái và tiếp nhận lệnh điều khiển.
+
+\subsubsection{Mục tiêu cụ thể}
+
+Để đạt được mục tiêu tổng quát, đề tài tập trung vào các nội dung sau:
+\begin{itemize}
+    \item Thiết kế mô hình phần cứng gồm ESP32-S3, cảm biến DS18B20, cảm biến mực nước, module relay và hai máy bơm.
+    \item Xây dựng firmware bằng ESP-IDF để thu thập dữ liệu cảm biến, kết nối Wi-Fi và điều khiển hai máy bơm.
+    \item Tích hợp giao diện web cục bộ vào firmware để cấu hình mạng, theo dõi trạng thái và điều khiển thiết bị khi truy cập ESP32-S3 trong mạng nội bộ.
+    \item Phát triển ứng dụng Android bằng Java để hiển thị nhiệt độ, mực nước, trạng thái hệ thống và hỗ trợ bật/tắt máy bơm.
+    \item Xây dựng API bằng PHP và cơ sở dữ liệu MySQL trên XAMPP; triển khai trao đổi dữ liệu qua HTTP và MQTT.
+    \item Tích hợp, kiểm thử và đánh giá khả năng giám sát, truyền nhận dữ liệu và điều khiển thiết bị của mô hình.
+\end{itemize}
+
+% --------------------------------------------------
+\subsection{Đối tượng và phạm vi nghiên cứu}
+\label{subsec:doi_tuong_pham_vi_nghien_cuu}
+
+\subsubsection{Đối tượng nghiên cứu}
+
+Đề tài tập trung nghiên cứu các thành phần phần cứng, phần mềm và giao thức truyền thông phục vụ việc xây dựng hệ thống Smart Pool, bao gồm:
+\begin{itemize}
+    \item Vi điều khiển ESP32-S3 và môi trường lập trình ESP-IDF.
+    \item Cảm biến nhiệt độ DS18B20 và cảm biến mực nước.
+    \item Module relay và hai máy bơm nước.
+    \item Giao thức HTTP, MQTT và MQTT Broker.
+    \item Ứng dụng Android phát triển bằng Java.
+    \item Máy chủ XAMPP, API PHP và cơ sở dữ liệu MySQL.
+\end{itemize}
+
+\subsubsection{Phạm vi nghiên cứu}
+
+Đề tài được triển khai trên mô hình thực nghiệm quy mô nhỏ, gồm bể chính và bể phụ. Phạm vi chức năng được giới hạn như sau:
+\begin{itemize}
+    \item Đo nhiệt độ nước tại bể chính bằng một cảm biến DS18B20 và thu thập thông tin mực nước bằng cảm biến mực nước.
+    \item Sử dụng hai máy bơm với nhiệm vụ riêng biệt: máy bơm cấp nước đưa nước sạch từ bể phụ vào bể chính; máy bơm còn lại đưa nước từ bể chính đến khu vực xử lý nước thải.
+    \item Điều khiển máy bơm thông qua ESP32-S3 và module relay; theo dõi dữ liệu và trạng thái thiết bị trên ứng dụng Android.
+    \item Sử dụng MQTT để trao đổi thông điệp, cập nhật dữ liệu và gửi lệnh điều khiển; sử dụng HTTP kết hợp API PHP và MySQL để trao đổi, lưu trữ và truy xuất dữ liệu.
+    \item Kiểm thử hệ thống trong điều kiện mô hình thực nghiệm, chưa triển khai trên hồ bơi thương mại quy mô lớn.
+\end{itemize}
+
+Trong phạm vi đề tài, hệ thống không thực hiện đo pH, độ đục hoặc nồng độ hóa chất và không sử dụng van xả điều khiển điện. Việc vận chuyển nước được thực hiện bằng hai máy bơm riêng biệt. Mô hình chủ yếu phục vụ mục đích học tập, nghiên cứu và thử nghiệm; khi triển khai thực tế cần tính toán bổ sung về lưu lượng bơm, đường ống, nguồn điện và các yêu cầu an toàn.
+
+% --------------------------------------------------
+\subsection{Phương pháp nghiên cứu và thực hiện}
+\label{subsec:phuong_phap_nghien_cuu}
+
+Để thực hiện đề tài, em kết hợp các phương pháp nghiên cứu tài liệu, phân tích thiết kế, triển khai và kiểm thử thực nghiệm. Quá trình thực hiện gồm các bước chính:
+\begin{enumerate}
+    \item \textbf{Nghiên cứu tài liệu:} Tìm hiểu đặc điểm của ESP32-S3, cảm biến, relay, máy bơm, giao thức HTTP và MQTT, lập trình Android, PHP và MySQL.
+    \item \textbf{Phân tích và thiết kế:} Xác định chức năng của hệ thống, lựa chọn linh kiện, xây dựng sơ đồ kết nối và xác định cách trao đổi dữ liệu giữa ESP32-S3, máy chủ và ứng dụng.
+    \item \textbf{Triển khai:} Lắp ráp phần cứng, lập trình firmware, xây dựng API và cơ sở dữ liệu, đồng thời phát triển giao diện Android.
+    \item \textbf{Tích hợp và kiểm thử:} Kiểm tra cảm biến, máy bơm, kết nối Wi-Fi, truyền nhận dữ liệu qua HTTP/MQTT và khả năng điều khiển trên ứng dụng.
+    \item \textbf{Đánh giá:} Tổng hợp kết quả, xác định những chức năng đã đạt được, các hạn chế còn tồn tại và đề xuất hướng phát triển.
+\end{enumerate}
+
+% --------------------------------------------------
+\subsection{Tổng quan hệ thống Smart Pool}
+\label{subsec:tong_quan_he_thong}
+
+Smart Pool gồm các thành phần chính: phần cứng cảm biến và chấp hành, bộ điều khiển ESP32-S3, MQTT Broker, máy chủ XAMPP và ứng dụng Android. Các thành phần kết nối thông qua mạng Wi-Fi để thực hiện chức năng giám sát và điều khiển.
+
+\begin{itemize}
+    \item \textbf{Khối cảm biến:} Cảm biến DS18B20 đo nhiệt độ nước tại bể chính; cảm biến mực nước cung cấp tín hiệu để ESP32-S3 xác định tình trạng mực nước.
+    \item \textbf{Khối điều khiển:} ESP32-S3 tiếp nhận và xử lý dữ liệu cảm biến, quản lý trạng thái hai máy bơm và giao tiếp với các thành phần khác.
+    \item \textbf{Khối chấp hành:} Module relay đóng/ngắt hai máy bơm. Một máy bơm cấp nước sạch từ bể phụ vào bể chính, máy bơm còn lại đưa nước từ bể chính đến khu vực xử lý nước thải.
+    \item \textbf{Khối truyền thông và máy chủ:} MQTT Broker hỗ trợ trao đổi thông điệp giữa ESP32-S3 và ứng dụng Android. Máy chủ XAMPP sử dụng PHP và MySQL để tiếp nhận, lưu trữ và cung cấp dữ liệu thông qua API HTTP.
+    \item \textbf{Giao diện web cục bộ:} Trang web nhúng trong firmware hỗ trợ cấu hình và điều khiển ESP32-S3 trực tiếp qua mạng nội bộ.
+    \item \textbf{Ứng dụng Android:} Hiển thị nhiệt độ, mực nước, trạng thái kết nối và trạng thái hai máy bơm; đồng thời cho phép người dùng gửi lệnh điều khiển.
+\end{itemize}
+
+Về nguyên lý hoạt động, ESP32-S3 định kỳ đọc dữ liệu từ các cảm biến và xử lý trước khi truyền đến hệ thống giám sát. Thông tin có thể được gửi qua MQTT để ứng dụng cập nhật trạng thái, đồng thời được chuyển đến API PHP qua HTTP để lưu trữ trong MySQL. Khi người dùng thao tác trên ứng dụng, lệnh điều khiển được gửi đến ESP32-S3 thông qua kênh truyền thông tương ứng. Vi điều khiển kiểm tra lệnh và điều khiển relay để bật hoặc tắt máy bơm phù hợp.
+
+Như vậy, hệ thống kết hợp phần cứng, firmware, máy chủ và ứng dụng di động thành một mô hình thống nhất. Nội dung thiết kế chi tiết, sơ đồ kết nối và cách triển khai từng thành phần sẽ được trình bày ở các chương tiếp theo.
+
+% ==================================================
+% KET THUC CHUONG 1
+% ==================================================

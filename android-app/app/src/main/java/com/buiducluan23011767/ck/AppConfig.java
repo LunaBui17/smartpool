@@ -12,7 +12,7 @@ import org.json.JSONObject;
  * - Thông tin thiết bị (Device ID, Device Name, Location)
  * - Ngưỡng cảnh báo (Nhiệt độ min/max, Mực nước min/max)
  * - Cấu hình WiFi (SSID, Password)
- * - Cấu hình MQTT Broker (HiveMQ Cloud) & Các Topic chia nhỏ
+ * - Cấu hình MQTT broker & các topic chia nhỏ
  * - Cấu hình HTTP REST API & Polling
  */
 public class AppConfig {
@@ -84,10 +84,10 @@ public class AppConfig {
     public static final String DEFAULT_WIFI_SSID = "";
     public static final String DEFAULT_WIFI_PASS = "";
 
-    // Cố định dùng HiveMQ Cloud qua TLS
+    // Mosquitto trên máy tính trong cùng mạng LAN. Đổi IP nếu máy chủ khác.
     public static final String DEFAULT_MQTT_BROKER =
-            "ssl://24660077a88741378be5ffe7f979f2f3.s1.eu.hivemq.cloud:8883";
-    public static final int DEFAULT_MQTT_PORT = 8883;
+            "tcp://172.20.10.4:1767";
+    public static final int DEFAULT_MQTT_PORT = 1767;
 
     // Các topic chia nhỏ chuyên biệt
     public static final String DEFAULT_TOPIC_CONFIG = "smartpool/config";
@@ -106,7 +106,7 @@ public class AppConfig {
     public static final String DEFAULT_TOPIC_CMD_PUMP_IN = "smartpool/cmd/bom_vao";
     public static final String DEFAULT_TOPIC_CMD_PUMP_OUT = "smartpool/cmd/bom_ra";
 
-    public static final String DEFAULT_HTTP_API_URL = "https://division-unlikely-drinking-disks.trycloudflare.com/pool_api/pool_api.php";
+    public static final String DEFAULT_HTTP_API_URL = "http://172.20.10.4/pool_api/pool_api.php";
     public static final int DEFAULT_HTTP_POLL_INTERVAL = 3;
 
     private static AppConfig instance;
@@ -119,8 +119,8 @@ public class AppConfig {
             SharedPreferences.Editor edit = prefs.edit();
             String savedUrl = prefs.getString(KEY_HTTP_API_URL, "").trim();
             if (savedUrl.isEmpty()
-                    || "http://192.168.10.214/pool_api/pool_api.php".equals(savedUrl)
-                    || "http://192.168.10.165/pool_api/pool_api.php".equals(savedUrl)
+                    || "https://division-unlikely-drinking-disks.trycloudflare.com/pool_api/pool_api.php".equals(savedUrl)
+                    || savedUrl.contains("trycloudflare.com")
                     || "https://karma-unpleased-stoppage.ngrok-free.dev/pool_api/pool_api.php".equals(savedUrl)) {
                 edit.putString(KEY_HTTP_API_URL, DEFAULT_HTTP_API_URL);
             }
@@ -353,7 +353,13 @@ public class AppConfig {
 
     // ================= MQTT (BROKER & TÀI KHOẢN CHO PHÉP NGƯỜI DÙNG THAY ĐỔI) =================
     public String getMqttBroker() {
-        return prefs.getString(KEY_MQTT_BROKER, DEFAULT_MQTT_BROKER);
+        String broker = prefs.getString(KEY_MQTT_BROKER, DEFAULT_MQTT_BROKER);
+        if (broker != null && ((broker.startsWith("ssl://") && broker.contains("hivemq.cloud"))
+                || "tcp://192.168.60.112:1767".equals(broker))) {
+            prefs.edit().putString(KEY_MQTT_BROKER, DEFAULT_MQTT_BROKER).apply();
+            return DEFAULT_MQTT_BROKER;
+        }
+        return broker;
     }
 
     public void setMqttBroker(String value) {
@@ -361,7 +367,12 @@ public class AppConfig {
     }
 
     public int getMqttPort() {
-        return prefs.getInt(KEY_MQTT_PORT, DEFAULT_MQTT_PORT);
+        int port = prefs.getInt(KEY_MQTT_PORT, DEFAULT_MQTT_PORT);
+        if (port == 8883) {
+            prefs.edit().putInt(KEY_MQTT_PORT, DEFAULT_MQTT_PORT).apply();
+            return DEFAULT_MQTT_PORT;
+        }
+        return port;
     }
 
     public void setMqttPort(int value) {
@@ -369,7 +380,7 @@ public class AppConfig {
     }
 
     public String getMqttUsername() {
-        String fallback = BuildConfig.HIVEMQ_USERNAME != null ? BuildConfig.HIVEMQ_USERNAME : "";
+        String fallback = BuildConfig.MQTT_USERNAME != null ? BuildConfig.MQTT_USERNAME : "";
         return prefs.getString(KEY_MQTT_USER, fallback);
     }
 
@@ -378,7 +389,7 @@ public class AppConfig {
     }
 
     public String getMqttPassword() {
-        String fallback = BuildConfig.HIVEMQ_PASSWORD != null ? BuildConfig.HIVEMQ_PASSWORD : "";
+        String fallback = BuildConfig.MQTT_PASSWORD != null ? BuildConfig.MQTT_PASSWORD : "";
         return prefs.getString(KEY_MQTT_PASS, fallback);
     }
 
@@ -445,7 +456,8 @@ public class AppConfig {
 
     // ================= HTTP API =================
     public String getHttpApiUrl() {
-        return prefs.getString(KEY_HTTP_API_URL, DEFAULT_HTTP_API_URL);
+        String url = prefs.getString(KEY_HTTP_API_URL, DEFAULT_HTTP_API_URL);
+        return url == null ? DEFAULT_HTTP_API_URL : url;
     }
 
     public void setHttpApiUrl(String value) {

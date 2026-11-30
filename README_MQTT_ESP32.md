@@ -1,5 +1,7 @@
 # TÀI LIỆU ĐẶC TẢ GIAO THỨC MQTT - SMART POOL (ANDROID APP ↔ ESP32-S3)
 
+> **Lưu ý:** Các ví dụ HiveMQ/Arduino bên dưới là tài liệu tham khảo cũ, không phải cấu hình đang chạy. Project hiện dùng Mosquitto LAN tại `mqtt://<IP_LAN_MÁY_TÍNH>:1767`; broker bind `0.0.0.0:1767` trong `mqtt-broker/mosquitto.conf`. Không nhập `0.0.0.0` làm địa chỉ client.
+
 > **Mục đích:** Tài liệu này tổng hợp toàn bộ các Topic, cấu trúc dữ liệu JSON, cơ chế bảo vệ và logic giao tiếp MQTT giữa ứng dụng Android **Smart Pool** và vi điều khiển **ESP32-S3**. Dựa vào tài liệu này, lập trình viên firmware ESP32 có thể cài đặt chính xác các hàm subscribe, publish và xử lý logic điều khiển tương thích hoàn toàn với App.
 
 ---

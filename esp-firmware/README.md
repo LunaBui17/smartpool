@@ -54,7 +54,7 @@ Local endpoints (JSON requests require `Content-Type: application/json`):
 
 ## MQTT control
 
-Configure the broker in `CONFIG_POOL_MQTT_URI` and credentials in `main/mqtt_credentials.h` using the adjacent example file, or enter them on the local dashboard at `http://192.168.4.1` under **MQTT & HTTP**. Dashboard MQTT settings are stored in NVS and take effect after the automatic restart; the password is never returned by the config API. The same panel saves the HTTP upload URL in NVS and applies it to subsequent uploads without restart. TLS MQTT starts after SNTP clock synchronization. Keep the Android app configured for the same broker and credentials.
+Configure `CONFIG_POOL_MQTT_URI` as `mqtt://<computer-LAN-IP>:1767` and credentials in `main/mqtt_credentials.h` using the adjacent example file, or enter them on the local dashboard at `http://192.168.4.1` under **MQTT & HTTP**. Dashboard MQTT settings are stored in NVS and take effect after the automatic restart; the password is never returned by the config API. The same panel saves the HTTP upload URL in NVS and applies it to subsequent uploads without restart. Plain MQTT does not wait for SNTP. Keep the Android app configured for the same broker and credentials.
 
 Publish an exact one-byte payload: `1` means ON/enabled; `0` means OFF/disabled.
 
@@ -136,9 +136,9 @@ The panel includes the last HTTP response code or transport error, ages of the l
 
 Additional `/api/status` fields: `mqtt_state`, `http_state`, `http_status_code`, `http_error`, `http_last_attempt_age_seconds`, `http_last_success_age_seconds`, and `http_queued_samples`. An age of -1 means no such request/success has occurred since boot.
 
-## MQTT waiting for SNTP time
+## MQTT TLS timing
 
-MQTT TLS waits for a plausible UTC clock (2024-2099). The firmware now initializes SNTP without starting it, then starts/restarts it after the station receives an IP address. It accepts router-provided NTP servers from DHCP, preserving two configured public fallbacks: `pool.ntp.org` and `time.cloudflare.com`. Configure hostnames or a LAN NTP IP in **Smart Pool Network > Primary/Backup NTP server**. The checked-in configuration enables three SNTP slots and DHCP NTP support. Certificate verification remains enabled.
+Only `mqtts://` brokers wait for a plausible UTC clock (2024-2099) for certificate verification. The default Mosquitto URI uses plain MQTT on port 1767 and does not require NTP before connecting.
 
 If DNS or outgoing UDP port 123 is blocked, connect to the local dashboard and use **Sync time from browser** under the MQTT waiting-for-time status. Set the phone/computer clock correctly first. The button submits UTC epoch seconds to `POST /api/time` as `{ "unix_time": 1794355200 }`; the API requires an integer in 2024-2099 and updates the system clock. MQTT then starts within the normal five-second retry cycle when router Wi-Fi is connected. There is no automatic browser time submission. This manual fallback is needed again after a cold reboot if NTP remains unavailable. AP-only operation can still control relays, but cannot connect to the Internet MQTT broker.
 

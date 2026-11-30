@@ -1,0 +1,541 @@
+
+\documentclass[a4paper,12pt]{article}
+
+% ==================================================
+% 1. KHAI BÁO CÁC GÓI THƯ VIỆN
+% ==================================================
+
+% Tiếng Việt và font chữ
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[utf8]{vntex}
+\usepackage{lmodern}
+
+% Định dạng trang giấy
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{indentfirst}
+
+% Định dạng tiêu đề và mục lục
+\usepackage{titlesec}
+\usepackage{titletoc}
+
+% Hình ảnh và sơ đồ
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{wrapfig}
+\usepackage{subcaption}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{
+    calc,
+    shapes.geometric,
+    arrows,
+    arrows.meta,
+    positioning
+}
+
+
+
+% Bảng biểu
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{multicol}
+\usepackage{makecell}
+\usepackage{threeparttable}
+\usepackage[table]{xcolor}
+\usepackage{adjustbox}
+
+% Công thức toán học
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{dsfont}
+\usepackage{mathrsfs}
+\usepackage{textcomp}
+
+% Thuật toán
+\usepackage[ruled,vlined]{algorithm2e}
+\usepackage{algpseudocode}
+\usepackage{manyfoot}
+
+% Mã nguồn
+\usepackage{listings}
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    breakatwhitespace=false,
+    columns=fullflexible
+}
+
+% Danh sách và phụ lục
+\usepackage{enumitem}
+\usepackage{placeins}
+\usepackage{pdflscape}
+\usepackage{footnote}
+
+
+
+% Tài liệu tham khảo và liên kết
+\usepackage{cite}
+\usepackage{url}
+\usepackage{hyperref}
+
+% Hỗ trợ môi trường
+\usepackage{etoolbox}
+\usepackage{chngcntr}
+
+% ==================================================
+% 2. THIẾT LẬP TRANG GIẤY
+% ==================================================
+
+\geometry{
+    a4paper,
+    top=2.5cm,
+    bottom=2cm,
+    left=3.5cm,
+    right=2cm
+}
+
+% Cỡ chữ và giãn dòng
+\AtBeginDocument{
+    \fontsize{13pt}{15pt}\selectfont
+}
+
+\setstretch{1.3}
+\setlength{\parskip}{0pt}
+\setlength{\parindent}{1cm}
+
+% ==================================================
+% 3. THIẾT LẬP HEADER VÀ FOOTER
+% ==================================================
+
+\pagestyle{fancy}
+\fancyhf{}
+
+% Số trang ở chính giữa chân trang
+\fancyfoot[C]{\thepage}
+
+% Xóa đường kẻ đầu trang
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Áp dụng cho cả trang bắt đầu chương
+\fancypagestyle{plain}{
+    \fancyhf{}
+    \fancyfoot[C]{\thepage}
+    \renewcommand{\headrulewidth}{0pt}
+    \renewcommand{\footrulewidth}{0pt}
+}
+
+% ==================================================
+% 4. THIẾT LẬP TIÊU ĐỀ CÁC CHƯƠNG VÀ MỤC
+% ==================================================
+
+% Chương chính
+\titleformat
+    {\section}
+    [block]
+    {\fontsize{14pt}{16pt}\selectfont\bfseries\centering}
+    {CHƯƠNG \thesection.}
+    {0.3cm}
+    {}
+    []
+
+% Mục cấp 2
+\titleformat
+    {\subsection}
+    [block]
+    {\fontsize{13pt}{15pt}\selectfont\bfseries}
+    {\thesubsection.}
+    {0.3cm}
+    {}
+    []
+
+% Mục cấp 3
+\titleformat
+    {\subsubsection}
+    [block]
+    {\fontsize{13pt}{15pt}\selectfont\bfseries\itshape}
+    {\thesubsubsection.}
+    {0.3cm}
+    {}
+    []
+
+% Mục cấp 4
+\titleformat
+    {\paragraph}
+    [block]
+    {\fontsize{13pt}{15pt}\selectfont\itshape}
+    {\theparagraph.}
+    {0.3cm}
+    {}
+    []
+
+% Khoảng cách trước và sau tiêu đề
+\titlespacing*{\section}{0pt}{12pt}{18pt}
+\titlespacing*{\subsection}{0pt}{10pt}{6pt}
+\titlespacing*{\subsubsection}{0pt}{8pt}{5pt}
+
+% Đánh số đến cấp paragraph
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{4}
+
+\renewcommand\theparagraph{
+    \thesubsubsection.\arabic{paragraph}
+}
+
+\renewcommand\thesubparagraph{
+    \theparagraph.\arabic{subparagraph}
+}
+
+% ==================================================
+% 5. THIẾT LẬP MỤC LỤC
+% ==================================================
+
+% Section trong mục lục
+\titlecontents{section}
+    [0em]
+    {\bfseries}
+    {CHƯƠNG \thecontentslabel. }
+    {}
+    {\titlerule*[1pc]{.}\contentspage}
+
+% Subsection
+\titlecontents{subsection}
+    [0.5cm]
+    {\bfseries}
+    {\thecontentslabel.\enspace}
+    {}
+    {\titlerule*[1pc]{.}\contentspage}
+
+% Subsubsection
+\titlecontents{subsubsection}
+    [1cm]
+    {}
+    {\thecontentslabel.\enspace}
+    {}
+    {\titlerule*[1pc]{.}\contentspage}
+
+% Paragraph
+\titlecontents{paragraph}
+    [1.5cm]
+    {\itshape}
+    {\thecontentslabel.\enspace}
+    {}
+    {\titlerule*[1pc]{.}\contentspage}
+
+% Tên mục lục
+\renewcommand{\contentsname}{
+    \centering
+    \fontsize{14pt}{16pt}\selectfont
+    \textbf{MỤC LỤC}
+}
+
+% ==================================================
+% 6. THIẾT LẬP HÌNH ẢNH VÀ BẢNG BIỂU
+% ==================================================
+
+% Caption
+\DeclareCaptionFont{cap13}{
+    \setstretch{1.3}
+    \fontsize{13pt}{15pt}\selectfont
+}
+
+\captionsetup{
+    font=cap13,
+    justification=centering,
+    labelsep=colon
+}
+
+% Cỡ chữ trong bảng
+\AtBeginEnvironment{tabular}{
+    \fontsize{12pt}{14pt}\selectfont
+}
+
+% Đánh số hình, bảng, phương trình theo chương
+\counterwithin{figure}{section}
+\counterwithin{table}{section}
+\counterwithin{equation}{section}
+
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+
+% Danh mục hình ảnh
+\renewcommand{\listfigurename}{
+    \centering
+    \fontsize{14pt}{16pt}\selectfont
+    \textbf{DANH MỤC HÌNH ẢNH}
+}
+
+% Danh mục bảng biểu
+\renewcommand{\listtablename}{
+    \centering
+    \fontsize{14pt}{16pt}\selectfont
+    \textbf{DANH MỤC BẢNG BIỂU}
+}
+
+% ==================================================
+% 7. THIẾT LẬP THUẬT TOÁN
+% ==================================================
+
+\renewcommand{\algorithmcfname}{Thuật toán}
+
+% ==================================================
+% 8. THIẾT LẬP HYPERREF
+% ==================================================
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=black,
+    bookmarksopen=true
+}
+
+% ==================================================
+% 9. MÔI TRƯỜNG BOX LABEL
+% ==================================================
+
+\newcounter{boxlblcounter}
+
+\newcommand{\makeboxlabel}[1]{
+    \fbox{#1.}\hfill
+}
+
+\newenvironment{boxlabel}
+{
+    \begin{list}
+        {\arabic{boxlblcounter}}
+        {
+            \usecounter{boxlblcounter}
+            \setlength{\labelwidth}{2em}
+            \setlength{\labelsep}{0em}
+            \setlength{\itemsep}{2pt}
+            \setlength{\leftmargin}{0.95cm}
+            \setlength{\rightmargin}{0cm}
+            \setlength{\itemindent}{0em}
+            \let\makelabel=\makeboxlabel
+        }
+}
+{
+    \end{list}
+}
+
+% ==================================================
+% BẮT ĐẦU TÀI LIỆU
+% ==================================================
+
+\begin{document}
+
+\fontsize{13pt}{15pt}\selectfont
+
+% ==================================================
+% PHẦN 1: TRANG BÌA
+% ==================================================
+
+\pagenumbering{gobble}
+
+\input{bia}
+
+\clearpage
+
+% ==================================================
+% PHẦN 2: CÁC TRANG ĐẦU BÁO CÁO
+% Đánh số trang bằng chữ số La Mã
+% ==================================================
+
+\pagenumbering{Roman}
+\setcounter{page}{1}
+
+% --------------------------------------------------
+% 2.1. PHIẾU ĐÁNH GIÁ BÁO CÁO CUỐI KỲ
+% --------------------------------------------------
+
+\section*{PHIẾU ĐÁNH GIÁ BÁO CÁO CUỐI KỲ HỌC PHẦN}
+\input{phieudanhgia}
+
+\clearpage
+
+% --------------------------------------------------
+% 2.2. TIẾN ĐỘ THỰC HIỆN
+% --------------------------------------------------
+
+\section*{TIẾN ĐỘ THỰC HIỆN}
+\input{tiendothuchien}
+
+\clearpage
+
+% --------------------------------------------------
+% 2.2. LỜI CAM ĐOAN
+% --------------------------------------------------
+
+\phantomsection
+\addcontentsline{toc}{section}{LỜI CAM ĐOAN}
+
+\section*{LỜI CAM ĐOAN}
+\input{loicamdoan}
+
+\clearpage
+
+% --------------------------------------------------
+% 2.3. LỜI CẢM ƠN
+% --------------------------------------------------
+
+\phantomsection
+\addcontentsline{toc}{section}{LỜI CẢM ƠN}
+
+\section*{LỜI CẢM ƠN}
+\input{loicamon}
+
+\clearpage
+
+% --------------------------------------------------
+% 2.4. MỤC LỤC
+% --------------------------------------------------
+
+\phantomsection
+\tableofcontents
+
+\clearpage
+
+
+
+% --------------------------------------------------
+% 2.5. DANH MỤC HÌNH ẢNH
+% --------------------------------------------------
+
+\phantomsection
+\addcontentsline{toc}{section}{DANH MỤC HÌNH ẢNH}
+
+\listoffigures
+
+\clearpage
+
+% --------------------------------------------------
+% 2.6. DANH MỤC BẢNG BIỂU
+% --------------------------------------------------
+
+\phantomsection
+\addcontentsline{toc}{section}{DANH MỤC BẢNG BIỂU}
+
+\listoftables
+
+\clearpage
+
+% --------------------------------------------------
+% 2.7. DANH MỤC TỪ VIẾT TẮT
+% --------------------------------------------------
+
+\phantomsection
+\addcontentsline{toc}{section}{DANH MỤC TỪ VIẾT TẮT}
+
+\input{viettat}
+
+\clearpage
+
+% ==================================================
+% PHẦN 3: NỘI DUNG CHÍNH
+% Đánh số trang bằng chữ số Ả Rập
+% ==================================================
+
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% --------------------------------------------------
+% CHƯƠNG 1: MỞ ĐẦU
+% --------------------------------------------------
+
+\section{MỞ ĐẦU (TỔNG QUAN VỀ ĐỀ TÀI)}
+\label{chuong1_name}
+
+\input{chuong1}
+
+\clearpage
+
+% --------------------------------------------------
+% CHƯƠNG 2: CƠ SỞ LÝ THUYẾT
+% --------------------------------------------------
+
+\section{CƠ SỞ LÝ THUYẾT}
+\label{chuong2_name}
+
+\input{chuong2}
+
+\clearpage
+
+% --------------------------------------------------
+% CHƯƠNG 3: THIẾT KẾ HỆ THỐNG
+% --------------------------------------------------
+
+\section{THIẾT KẾ HỆ THỐNG}
+\label{chuong3_name}
+
+\input{chuong3}
+
+\clearpage
+
+% --------------------------------------------------
+% CHƯƠNG 4: THỬ NGHIỆM VÀ ĐÁNH GIÁ
+% --------------------------------------------------
+
+\section{THỬ NGHIỆM VÀ ĐÁNH GIÁ KẾT QUẢ}
+\label{chuong4_name}
+
+\input{chuong4}
+
+\clearpage
+
+% ==================================================
+% PHẦN 4: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
+% ==================================================
+
+\phantomsection
+\addcontentsline{toc}{section}{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+
+\section*{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+\label{ketluan_name}
+
+\input{ketluan}
+
+\clearpage
+
+% ==================================================
+% PHẦN 5: TÀI LIỆU THAM KHẢO
+% ==================================================
+
+\phantomsection
+\addcontentsline{toc}{section}{TÀI LIỆU THAM KHẢO}
+
+\input{tailieuthamkhao}
+
+\clearpage
+
+% ==================================================
+% PHẦN 6: PHỤ LỤC
+% ==================================================
+
+\phantomsection
+\addcontentsline{toc}{section}{PHỤ LỤC}
+
+\input{phuluc}
+
+\clearpage
+
+% ==================================================
+% PHẦN 7: VIDEO DEMO
+% ==================================================
+
+\phantomsection
+\addcontentsline{toc}{section}{VIDEO DEMO}
+\section*{VIDEO DEMO}
+
+Video demo hệ thống SmartPool được đăng tại liên kết sau:
+
+\begin{center}
+    \href{https://youtu.be/spPNHKM9Tps}{\textbf{Xem video demo SmartPool trên YouTube}}
+\end{center}
+
+\end{document}

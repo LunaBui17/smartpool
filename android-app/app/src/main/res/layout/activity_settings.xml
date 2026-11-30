@@ -46,7 +46,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Cấu hình ngưỡng, WiFi, MQTT (HiveMQ) &amp; HTTP"
+                android:text="Cấu hình ngưỡng, WiFi, MQTT &amp; HTTP"
                 android:textColor="@color/text_on_dark_muted"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -791,6 +791,48 @@
                     android:textColor="@color/text_primary"
                     android:textSize="13sp" />
 
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:text="Khi đổi Wi-Fi, nhập IP hiện tại của máy chạy Mosquitto, ví dụ tcp://192.168.1.20:1767. Cũng cập nhật Broker trên trang cấu hình cục bộ của ESP32."
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Đổi IP máy chủ (Mosquitto và XAMPP cùng máy):"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/edtServerHost"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_input_field"
+                    android:hint="Ví dụ: 192.168.1.20"
+                    android:inputType="textUri"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btnApplyServerHost"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_button_secondary"
+                    android:text="ÁP DỤNG IP CHO MQTT VÀ HTTP"
+                    android:textAllCaps="false"
+                    android:textColor="@color/blue"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -929,7 +971,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Đường dẫn HTTP API (XAMPP/Cloud):"
+                    android:text="Đường dẫn HTTP API (XAMPP trong LAN):"
                     android:textColor="@color/text_primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -940,7 +982,7 @@
                     android:layout_height="46dp"
                     android:layout_marginTop="6dp"
                     android:background="@drawable/bg_input_field"
-                    android:hint="https://your-tunnel.trycloudflare.com/pool_api/pool_api.php"
+                    android:hint="http://172.20.10.4/pool_api/pool_api.php"
                     android:inputType="textUri"
                     android:paddingStart="12dp"
                     android:paddingEnd="12dp"

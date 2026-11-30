@@ -400,6 +400,11 @@ static void time_synchronized(struct timeval *tv)
     ESP_LOGI(TAG, "SNTP synchronized: unix=%lld", (long long)tv->tv_sec);
 }
 
+static bool mqtt_uri_uses_tls(void)
+{
+    return strncmp(s_connection.broker, "mqtts://", 8) == 0;
+}
+
 static void wifi_retry_task(void *arg)
 {
     unsigned int seconds = 0;
@@ -421,11 +426,11 @@ static void wifi_retry_task(void *arg)
             }
         }
         if (seconds % 5 == 0 && s_station_enabled && s_wifi_connected && s_mqtt && !s_mqtt_started &&
-            clock_ready()) {
+            (!mqtt_uri_uses_tls() || clock_ready())) {
             esp_err_t err = esp_mqtt_client_start(s_mqtt);
             if (err == ESP_OK) {
                 s_mqtt_started = true;
-                ESP_LOGI(TAG, "MQTT TLS started after time synchronization");
+                ESP_LOGI(TAG, "MQTT client started");
             } else {
                 s_mqtt_phase = MQTT_PHASE_ERROR;
                 ESP_LOGE(TAG, "Cannot start MQTT: %s", esp_err_to_name(err));
@@ -436,7 +441,7 @@ static void wifi_retry_task(void *arg)
             ESP_LOGI(TAG, "Retrying saved Wi-Fi while setup AP stays available");
             s_connect_requested = true;
         }
-        if (seconds == 0 && s_wifi_connected && s_mqtt && !s_mqtt_started &&
+        if (seconds == 0 && s_wifi_connected && s_mqtt && !s_mqtt_started && mqtt_uri_uses_tls() &&
             !clock_ready()) {
             ESP_LOGW(TAG, "Clock not synchronized; check DNS/UDP 123 or use the AP web clock-sync button; MQTT TLS is waiting");
         }
@@ -470,7 +475,7 @@ static void wifi_event_handler(void *arg, esp_event_base_t base, int32_t event_i
         const ip_event_got_ip_t *ip_event = data;
         ESP_LOGI(TAG, "Wi-Fi got IP: " IPSTR, IP2STR(&ip_event->ip_info.ip));
         // Keep the local AP available while the router connection is online.
-        if (s_mqtt && !s_mqtt_started) ESP_LOGI(TAG, "Waiting for clock sync before MQTT TLS");
+        if (s_mqtt && !s_mqtt_started && mqtt_uri_uses_tls()) ESP_LOGI(TAG, "Waiting for clock sync before MQTT TLS");
     }
 }
 
@@ -514,6 +519,7 @@ static bool connection_url_valid(const char *url, bool mqtt)
 {
     if (!url || !url[0] || strlen(url) > 256) return false;
     const char *host = NULL;
+    if (mqtt && strncmp(url, "mqtt://", 7) == 0) host = url + 7;
     if (mqtt && strncmp(url, "mqtts://", 8) == 0) host = url + 8;
     if (!mqtt && strncmp(url, "http://", 7) == 0) host = url + 7;
     if (!mqtt && strncmp(url, "https://", 8) == 0) host = url + 8;
@@ -540,6 +546,9 @@ static void load_connection_config(void)
         memchr(saved.password, 0, sizeof(saved.password)) &&
         connection_url_valid(saved.broker, true)) {
         s_connection = saved;
+        if (strstr(s_connection.broker, "hivemq.cloud") != NULL) {
+            snprintf(s_connection.broker, sizeof(s_connection.broker), "%s", CONFIG_POOL_MQTT_URI);
+        }
     }
 }
 
@@ -575,16 +584,21 @@ esp_err_t pool_network_save_mqtt_connection(const char *broker, const char *user
                                              const char *password)
 {
     if (!POOL_MQTT_ENABLED) return ESP_ERR_NOT_SUPPORTED;
-    if (!connection_url_valid(broker, true) || !username || !username[0] ||
+    if (!connection_url_valid(broker, true) || !username ||
         strlen(username) >= sizeof(s_connection.username) || !password ||
-        strlen(password) >= sizeof(s_connection.password)) return ESP_ERR_INVALID_ARG;
+        strlen(password) >= sizeof(s_connection.password) ||
+        (!username[0] && password[0])) return ESP_ERR_INVALID_ARG;
     xSemaphoreTake(s_relay_lock, portMAX_DELAY);
+    if (username[0] && !password[0] && !s_connection.password[0]) {
+        xSemaphoreGive(s_relay_lock);
+        return ESP_ERR_INVALID_ARG;
+    }
     stored_connection_t next = s_connection;
     snprintf(next.broker, sizeof(next.broker), "%s", broker);
     snprintf(next.username, sizeof(next.username), "%s", username);
     if (password[0]) snprintf(next.password, sizeof(next.password), "%s", password);
-    esp_err_t err = next.password[0] ? nvs_set_blob(s_network_nvs, "mqtt_conn", &next, sizeof(next))
-                                    : ESP_ERR_INVALID_ARG;
+    else if (!username[0]) next.password[0] = '\0';
+    esp_err_t err = nvs_set_blob(s_network_nvs, "mqtt_conn", &next, sizeof(next));
     if (err == ESP_OK) err = nvs_commit(s_network_nvs);
     if (err == ESP_OK) s_connection = next;
     xSemaphoreGive(s_relay_lock);
@@ -618,6 +632,15 @@ esp_err_t pool_network_init(void)
         }
         s_mqtt_settings = saved_mqtt.settings;
         s_mqtt_wifi_pending = saved_mqtt.wifi_pending;
+        if (strcmp(s_mqtt_settings.api_url, "http://192.168.4.4/pool_api/pool_api.php") == 0 ||
+            strcmp(s_mqtt_settings.api_url, "http://192.168.10.165/pool_api.php") == 0 ||
+            strcmp(s_mqtt_settings.api_url, "http://192.168.60.112/pool_api.php") == 0) {
+            snprintf(s_mqtt_settings.api_url, sizeof(s_mqtt_settings.api_url), "%s", CONFIG_POOL_API_URL);
+            esp_err_t migrate_err = persist_mqtt_settings(&s_mqtt_settings, s_mqtt_wifi_pending);
+            if (migrate_err != ESP_OK) {
+                ESP_LOGW(TAG, "Could not migrate saved HTTP API URL: %s", esp_err_to_name(migrate_err));
+            }
+        }
     }
     err = load_auto_rules();
     if (err != ESP_OK) return err;
@@ -699,14 +722,12 @@ esp_err_t pool_network_init(void)
             .session.last_will.qos = 1,
             .session.last_will.retain = 1,
         };
-        if (s_connection.username[0] == '\0' || s_connection.password[0] == '\0') {
-            ESP_LOGW(TAG, "MQTT credentials missing; configure them on the local dashboard");
-        } else {
-            s_mqtt = esp_mqtt_client_init(&mqtt_config);
-            if (!s_mqtt) return ESP_FAIL;
-            err = esp_mqtt_client_register_event(s_mqtt, ESP_EVENT_ANY_ID, mqtt_event_handler, NULL);
-            if (err != ESP_OK) return err;
-        }
+        // Empty username/password means an anonymous broker (for example local Mosquitto).
+        // If authentication is configured, both fields are supplied from NVS/Kconfig.
+        s_mqtt = esp_mqtt_client_init(&mqtt_config);
+        if (!s_mqtt) return ESP_FAIL;
+        err = esp_mqtt_client_register_event(s_mqtt, ESP_EVENT_ANY_ID, mqtt_event_handler, NULL);
+        if (err != ESP_OK) return err;
     }
     if ((POOL_HTTP_ENABLED || POOL_MQTT_ENABLED) &&
         xTaskCreate(telemetry_task, "telemetry_http", 6144, NULL, 4, NULL) != pdPASS) {

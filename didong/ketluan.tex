@@ -1,0 +1,31 @@
+\subsection*{1. Kết luận}
+
+Trong quá trình thực hiện đề tài, hệ thống SmartPool đã được xây dựng và tích hợp các thành phần phần cứng, firmware, máy chủ dữ liệu và ứng dụng Android. Hệ thống sử dụng ESP32-S3 làm bộ điều khiển trung tâm, thực hiện thu thập nhiệt độ nước thông qua cảm biến DS18B20, giám sát mực nước bằng cảm biến analog và điều khiển hai máy bơm thông qua module relay.
+
+Về truyền thông, hệ thống sử dụng giao thức MQTT kết hợp TLS thông qua HiveMQ Cloud để trao đổi dữ liệu và lệnh điều khiển. Đồng thời, API PHP kết nối cơ sở dữ liệu MySQL được xây dựng nhằm lưu trữ trạng thái thiết bị và lịch sử hoạt động. Ứng dụng Android cung cấp các chức năng giám sát, điều khiển, cấu hình thông số và tiếp nhận cảnh báo khi hoạt động ở chế độ nền.
+
+Bên cạnh các chức năng chính, firmware có các cơ chế như thiết lập trạng thái relay theo cấu hình khởi động, khóa liên động giữa hai máy bơm, từ chối lệnh bật retained và cấu hình đã hết hạn, lưu mẫu đo vào hàng đợi NVS khi API gián đoạn, đồng thời dừng các bơm do điều khiển từ xa khi mất kết nối. Giao diện web cục bộ cho phép theo dõi trạng thái và điều khiển thiết bị trong mạng nội bộ. API cũng hỗ trợ đăng nhập và token phiên cho chức năng quản lý tài khoản; các điểm cuối dữ liệu và điều khiển thiết bị chưa được bảo vệ đồng bộ bằng token.
+
+Thông qua quá trình thực hiện đề tài, em đã vận dụng được các kiến thức về lập trình nhúng với ESP-IDF và FreeRTOS, giao tiếp MQTT và HTTP, phát triển ứng dụng Android, xây dựng API PHP và thiết kế cơ sở dữ liệu MySQL. Qua đó, em có thêm kinh nghiệm trong việc thiết kế, tích hợp, kiểm thử và xây dựng một hệ thống IoT có sự kết hợp giữa phần cứng và phần mềm.
+
+Hệ thống chưa tích hợp cảm biến pH hoặc các cảm biến chất lượng nước khác. Ứng dụng Android nhập mực nước theo cm và ánh xạ sang ADC theo cấu hình, còn giao diện web cục bộ hiển thị ADC thô; việc hiệu chuẩn và thống nhất cách trình bày giữa hai giao diện cần được hoàn thiện. Token phiên hiện chỉ áp dụng cho các thao tác tài khoản, chưa bao phủ API telemetry và điều khiển. Repository chưa kèm biên bản đo thực tế về sai số cảm biến, độ trễ truyền thông hoặc vận hành liên tục, nên các chỉ số này cần được thu thập trước khi đánh giá triển khai ở hồ bơi thật.
+
+Nhìn chung, đề tài đã xây dựng được mô hình SmartPool đáp ứng các chức năng giám sát và điều khiển cơ bản thông qua nền tảng IoT, đồng thời tạo tiền đề cho việc phát triển một hệ thống quản lý hồ bơi thông minh có khả năng mở rộng trong tương lai.
+
+\vspace{0.3cm}
+
+\subsection*{2. Hướng phát triển}
+
+Trong thời gian tới, hệ thống SmartPool có thể tiếp tục được hoàn thiện và mở rộng theo các hướng sau:
+
+\begin{itemize}[leftmargin=1.5em, itemsep=4pt, topsep=4pt]
+    \item \textbf{Mở rộng chức năng giám sát chất lượng nước:} Tích hợp thêm các cảm biến pH, TDS, độ đục và clo dư nhằm cung cấp thông tin toàn diện hơn về chất lượng nước hồ bơi, đồng thời xây dựng các ngưỡng cảnh báo tương ứng.
+    \item \textbf{Mở rộng thống kê và báo cáo:} Bổ sung chức năng xuất dữ liệu cảm biến và trạng thái vận hành bơm dưới dạng CSV; hiện biểu đồ ứng dụng đã thể hiện lịch sử nhiệt độ và mực nước.
+    \item \textbf{Hiệu chuẩn mực nước:} Đo quan hệ giữa tín hiệu ADC và chiều cao nước tại nhiều mức, lưu hệ số hiệu chuẩn dùng chung cho Android và giao diện web, đồng thời kiểm tra độ ổn định khi cảm biến hoạt động lâu dài.
+    \item \textbf{Tăng cường bảo mật hệ thống:} Mở rộng kiểm tra token cho các điểm cuối telemetry và điều khiển, triển khai HTTPS cho máy chủ, thay đổi mật khẩu mặc định của Access Point và giới hạn quyền của tài khoản MQTT.
+    \item \textbf{Mở rộng khả năng quản lý:} Phát triển chức năng quản lý nhiều hồ bơi, nhiều thiết bị và nhiều tài khoản người dùng, kết hợp phân quyền truy cập. Tích hợp Firebase Cloud Messaging (FCM) để gửi thông báo khi ứng dụng không hoạt động trực tiếp.
+    \item \textbf{Nâng cấp chức năng điều khiển tự động:} Bổ sung khả năng cập nhật firmware từ xa (OTA), thiết lập lịch vận hành máy bơm và mở rộng quy tắc tự động dựa trên dữ liệu cảm biến đã được hiệu chuẩn.
+    \item \textbf{Hoàn thiện nền tảng phần mềm:} Xem xét chuyển đổi ứng dụng Android sang Kotlin và Jetpack Compose, đồng thời triển khai API và cơ sở dữ liệu trên máy chủ đám mây nhằm nâng cao khả năng truy cập, quản lý và mở rộng hệ thống.
+\end{itemize}
+
+Với những định hướng trên, SmartPool có tiềm năng phát triển từ mô hình giám sát và điều khiển cơ bản thành hệ thống quản lý hồ bơi thông minh, hỗ trợ theo dõi chất lượng nước, vận hành tự động và quản lý từ xa.

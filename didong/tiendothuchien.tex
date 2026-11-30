@@ -1,0 +1,114 @@
+{
+\setstretch{1.15}
+\setlength{\parindent}{0pt}
+
+% ==================================================
+% I) SINH VIÊN THỰC HIỆN
+% ==================================================
+\textbf{I) Sinh viên thực hiện}
+
+\vspace{0.18cm}
+
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{5pt}
+
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}m{1cm}|>{\centering\arraybackslash}m{3.4cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{STT} & \textbf{Hình ảnh} & \textbf{Thông tin cá nhân} \\
+\hline
+1
+&
+\vspace{3pt}
+% Lưu ý: Kiểm tra lại tên file ảnh chân dung trong thư mục images/ trên Overleaf
+\includegraphics[
+    width=2.8cm,
+    height=3.5cm,
+    keepaspectratio
+]{images/1.png}
+\vspace{3pt}
+&
+\begin{minipage}[c]{\linewidth}
+    \vspace{4pt}
+    \setlength{\parskip}{3pt}
+    \textbf{Họ và tên:} Bùi Đức Luân\\
+    \textbf{Mã sinh viên:} 23011767\\
+    \textbf{Lớp:} K17-DTVT2\\
+    \textbf{Trường:} Đại học Phenikaa\\
+    \textbf{Đề tài:} Hệ thống giám sát chất lượng nước – nhiệt độ bể bơi và điều khiển bơm nước
+    \vspace{4pt}
+\end{minipage}
+\\
+\hline
+\end{tabularx}
+
+\vspace{0.28cm}
+
+% ==================================================
+% II) PHÂN CÔNG NHIỆM VỤ
+% ==================================================
+\textbf{II) Phân công nhiệm vụ}
+
+\vspace{0.18cm}
+
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}m{3cm}|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}m{1.8cm}|}
+\hline
+\textbf{Sinh viên} & \textbf{Nội dung thực hiện} & \textbf{Đánh giá} \\
+\hline
+\textbf{Bùi Đức Luân}
+&
+\begin{minipage}[c]{\linewidth}
+    \vspace{5pt}
+    \begin{enumerate}[leftmargin=1.4em, itemsep=2.5pt, topsep=0pt, parsep=0pt]
+        \item Nghiên cứu cơ sở lý thuyết, thiết kế phần cứng và lắp ráp mô hình thực tế (vi điều khiển ESP32-S3, cảm biến nhiệt độ DS18B20, cảm biến mực nước analog, module relay 2 kênh và 2 máy bơm 5V DC).
+        \item Lập trình firmware bằng ngôn ngữ C trên nền tảng ESP-IDF 5.5.6 và FreeRTOS: đọc dữ liệu cảm biến, điều khiển bơm tự động/thủ công, tích hợp các cơ chế an toàn (Fail-safe, khóa liên động Interlock, hàng đợi NVS lưu bù dữ liệu).
+        \item Triển khai giao tiếp MQTT bảo mật TLS (HiveMQ Cloud) kết hợp HTTP REST API; xây dựng máy chủ API bằng PHP và cơ sở dữ liệu MySQL trên môi trường XAMPP.
+        \item Phát triển ứng dụng Android bằng Java (Paho MQTT, Volley, Foreground Service) phục vụ giám sát thông số thời gian thực, cảnh báo vượt ngưỡng, điều khiển bơm có xác nhận và cấu hình từ xa.
+        \item Vận hành kiểm thử toàn hệ thống; hoàn thiện nội dung lý thuyết, thiết kế và đang tổng hợp số liệu kết quả thực nghiệm vào báo cáo cuối kỳ.
+    \end{enumerate}
+    \vspace{5pt}
+\end{minipage}
+&
+\\
+\hline
+\end{tabularx}
+
+\vspace{0.2cm}
+
+% ==================================================
+% SINH VIÊN XÁC NHẬN
+% ==================================================
+\begin{flushright}
+\begin{minipage}{0.4\textwidth}
+    \centering
+    \textbf{Sinh viên thực hiện}\\[1.2cm]
+    \textbf{Bùi Đức Luân}
+\end{minipage}
+\end{flushright}
+
+\vspace{0.15cm}
+
+% ==================================================
+% III) ĐÁNH GIÁ TIẾN ĐỘ THỰC HIỆN
+% ==================================================
+\textbf{III) Đánh giá tiến độ thực hiện}
+
+\vspace{0.2cm}
+
+\noindent\dotfill\null\\[0.45cm]
+\noindent\dotfill\null\\[0.45cm]
+\noindent\dotfill\null\\[0.45cm]
+\noindent\dotfill\null\\[0.4cm]
+
+\textbf{Điểm chấm tiến độ:} \dots\dots\dots\dots\ Điểm
+\textit{(Dưới 4 điểm là không đạt, các tiêu chí còn lại mặc định chấm 0 điểm).}
+
+\vspace{0.35cm}
+
+\begin{flushright}
+\begin{minipage}{0.4\textwidth}
+    \centering
+    \textbf{GIẢNG VIÊN}\\[0.2cm]
+    \textit{(Ký, ghi rõ họ tên)}
+\end{minipage}
+\end{flushright}
+}

@@ -104,11 +104,11 @@ menu "Smart Pool Network"
 
     config POOL_API_URL
         string "XAMPP API URL"
-        default "http://192.168.60.112/pool_api.php"
+        default "http://172.20.10.4/pool_api/pool_api.php"
 
     config POOL_MQTT_URI
         string "MQTT broker URI"
-        default "mqtts://24660077a88741378be5ffe7f979f2f3.s1.eu.hivemq.cloud:8883"
+        default "mqtt://172.20.10.4:1767"
 
 endmenu
 

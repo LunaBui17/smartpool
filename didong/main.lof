@@ -1,0 +1,22 @@
+\contentsline {figure}{\numberline {2.1}{\ignorespaces Bo mạch ESP32-S3 được sử dụng làm bộ điều khiển trung tâm trong hệ thống SmartPool.}}{6}{figure.caption.8}%
+\contentsline {figure}{\numberline {2.2}{\ignorespaces Cảm biến nhiệt độ DS18B20 dạng đầu dò chống nước sử dụng trong mô hình SmartPool.}}{8}{figure.caption.11}%
+\contentsline {figure}{\numberline {2.3}{\ignorespaces Sơ đồ kết nối DS18B20 với ESP32-S3: DQ nối GPIO9 và điện trở kéo lên 4,7 k$\Omega $ nối đến 3,3 V.}}{11}{figure.caption.14}%
+\contentsline {figure}{\numberline {2.4}{\ignorespaces Cảm biến mực nước analog được sử dụng để theo dõi tình trạng nước trong mô hình.}}{12}{figure.caption.15}%
+\contentsline {figure}{\numberline {2.5}{\ignorespaces Module relay và hai máy bơm trong hệ thống SmartPool.}}{16}{figure.caption.18}%
+\contentsline {figure}{\numberline {2.6}{\ignorespaces Mô hình MQTT Publish/Subscribe giữa ESP32-S3, Broker và ứng dụng Android.}}{17}{figure.caption.19}%
+\contentsline {figure}{\numberline {2.7}{\ignorespaces Mô hình trao đổi HTTP giữa ESP32-S3, API PHP, MySQL và ứng dụng Android.}}{20}{figure.caption.22}%
+\contentsline {figure}{\numberline {2.8}{\ignorespaces Giao diện ứng dụng Android SmartPool dùng để giám sát nhiệt độ, mực nước và điều khiển hai máy bơm.}}{22}{figure.caption.24}%
+\contentsline {figure}{\numberline {2.9}{\ignorespaces Cấu trúc các bảng dữ liệu chính của cơ sở dữ liệu pool\_db trong MySQL/phpMyAdmin.}}{24}{figure.caption.27}%
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Lưu đồ thuật toán khởi động và thu thập dữ liệu ESP32-S3.}}{33}{figure.caption.34}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Sơ đồ trạng thái của mô-đun điều khiển bơm tự động}}{35}{figure.caption.35}%
+\contentsline {figure}{\numberline {3.3}{\ignorespaces Lưu đồ thuật toán xử lý lệnh điều khiển qua MQTT}}{39}{figure.caption.38}%
+\contentsline {figure}{\numberline {3.4}{\ignorespaces Lưu đồ thuật toán xử lý yêu cầu tại API PHP}}{43}{figure.caption.41}%
+\contentsline {figure}{\numberline {3.5}{\ignorespaces Lưu đồ thuật toán điều khiển máy bơm trên ứng dụng Android}}{46}{figure.caption.44}%
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Mô hình sản phẩm SmartPool trong quá trình demo}}{51}{figure.caption.47}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Ứng dụng Android hiển thị trạng thái cảm biến và cảnh báo.}}{52}{figure.caption.48}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Các màn hình cấu hình của ứng dụng Android.}}{53}{figure.caption.49}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces Đăng nhập ứng dụng và quản lý người dùng.}}{53}{figure.caption.50}%
+\contentsline {figure}{\numberline {4.5}{\ignorespaces Dashboard web cục bộ của ESP32-S3 hiển thị trạng thái cảm biến.}}{54}{figure.caption.51}%
+\contentsline {figure}{\numberline {4.6}{\ignorespaces Bảng lịch sử cảm biến \texttt {pool\_history} trên phpMyAdmin.}}{54}{figure.caption.52}%
+\contentsfinish 
+\contentsfinish 

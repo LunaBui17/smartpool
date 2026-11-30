@@ -1,0 +1,84 @@
+% ===== BẮT ĐẦU TRANG BÌA =====
+\begin{titlepage}
+\label{trangbia}
+\thispagestyle{empty}
+    % --- BẮT ĐẦU VẼ KHUNG VIỀN ---
+    \begin{tikzpicture}[overlay,remember picture]
+        % Khung ngoài (nét đậm)
+        \draw [line width=3pt]
+            ($ (current page.north west) + (3.0cm,-2.0cm) $)
+            rectangle
+            ($ (current page.south east) + (-2.0cm,3.0cm) $);
+        
+        % Khung trong (nét mảnh)
+        \draw [line width=0.5pt]
+            ($ (current page.north west) + (3.1cm,-2.1cm) $)
+            rectangle
+            ($ (current page.south east) + (-2.1cm,3.1cm) $);
+    \end{tikzpicture}
+    % --- KẾT THÚC VẼ KHUNG VIỀN ---
+
+    % --- BẮT ĐẦU VẼ Ô SBD ---
+    \begin{tikzpicture}[remember picture, overlay]
+        \node[anchor=north east, xshift=-2.2cm, yshift=-3.6cm] at (current page.north east) {
+            \setlength{\fboxrule}{1pt}
+            \fbox{
+                \begin{minipage}{2cm}
+                    \vspace{0.2cm}
+                    \textbf{SBD: 35}
+                    \vspace{0.2cm}
+                \end{minipage}
+            }
+        };
+    \end{tikzpicture}
+    % --- KẾT THÚC VẼ Ô SBD ---
+
+    \centering
+    \fontsize{13pt}{15pt}\selectfont
+    
+    % ===== BỘ + TRƯỜNG =====
+    {\fontsize{13pt}{15pt}\selectfont \bfseries BỘ GIÁO DỤC VÀ ĐÀO TẠO}\\[0.3em]
+    {\fontsize{14pt}{1pt}\selectfont \bfseries  ĐẠI HỌC PHENIKAA}\\
+    \rule[2pt]{6cm}{0.2pt} % gạch ngang giống Word
+
+    \vspace{1.2cm}
+
+    % ===== LOGO ===== tùy chỉnh theo ảnh 
+    \includegraphics[width=0.7\linewidth]{images/LOGOTRUONG.jpg}
+
+    \vspace{1.5cm}
+
+    % ===== TÊN MÔN =====
+    {\fontsize{16pt}{18pt}\selectfont\bfseries BÁO CÁO CUỐI KỲ\\
+    LẬP TRÌNH ĐIỀU KHIỂN TRÊN THIẾT BỊ DI ĐỘNG  }\par
+
+    \vspace{2cm}
+
+    % ===== TÊN ĐỀ TÀI =====
+    {\fontsize{14pt}{16pt}\selectfont\bfseries
+    ĐỀ TÀI: HỆ THỐNG GIÁM SÁT CHẤT LƯỢNG NƯỚC – NHIỆT ĐỘ BỂ BƠI VÀ ĐIỀU KHIỂN BƠM NƯỚC}\par
+
+    \vspace{2cm}
+
+    % ===== THÔNG TIN SINH VIÊN =====
+    \begin{tabular}{l l}
+        \textbf{Sinh viên thực hiện:} & Bùi Đức Luân \\
+        \textbf{Mã số sinh viên:} & 23011767 \\
+        \textbf{Lớp:} & K17-DTVT2 \\
+    \end{tabular}
+
+    \vspace{2cm}
+
+    % ===== THÔNG TIN GIẢNG VIÊN =====
+    \begin{tabular}{l l}
+        \textbf{Giảng viên hướng dẫn:} & TS. Đào Tô Hiệu \\
+        \textbf{Khoa:} & Điện – Điện tử \\
+    \end{tabular}
+    
+    \vfill
+    
+    % ===== NGÀY THÁNG =====
+
+    {\fontsize{13pt}{15pt}\selectfont Hà Nội, 11 tháng 11 năm 2026}
+    \vspace*{1.5cm}
+\end{titlepage}

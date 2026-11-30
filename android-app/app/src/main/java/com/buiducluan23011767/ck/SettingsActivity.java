@@ -104,8 +104,10 @@ public class SettingsActivity extends AppCompatActivity {
 
     // Cấu hình MQTT Broker & Tài khoản (người dùng có thể đổi)
     private EditText edtMqttBroker;
+    private EditText edtServerHost;
     private EditText edtMqttUser;
     private EditText edtMqttPass;
+    private Button btnApplyServerHost;
     private Button btnSaveMqttConfig;
     private TextView txtSettingsMqttStatus;
 
@@ -192,7 +194,7 @@ public class SettingsActivity extends AppCompatActivity {
         setupListeners();
 
         refreshMqttActions();
-        connectHiveMq();
+        connectMqttBroker();
     }
 
     private void initViews() {
@@ -233,6 +235,8 @@ public class SettingsActivity extends AppCompatActivity {
         btnSaveDevice = findViewById(R.id.btnSaveDevice);
 
         edtMqttBroker = findViewById(R.id.edtMqttBroker);
+        edtServerHost = findViewById(R.id.edtServerHost);
+        btnApplyServerHost = findViewById(R.id.btnApplyServerHost);
         edtMqttUser = findViewById(R.id.edtMqttUser);
         edtMqttPass = findViewById(R.id.edtMqttPass);
         btnSaveMqttConfig = findViewById(R.id.btnSaveMqttConfig);
@@ -829,6 +833,11 @@ public class SettingsActivity extends AppCompatActivity {
         edtDeviceLocation.setText(config.getDeviceLocation());
 
         edtMqttBroker.setText(config.getMqttBroker());
+        try {
+            URI brokerUri = new URI(config.getMqttBroker());
+            if (brokerUri.getHost() != null) edtServerHost.setText(brokerUri.getHost());
+        } catch (URISyntaxException ignored) {
+        }
         edtMqttUser.setText(config.getMqttUsername());
         edtMqttPass.setText(config.getMqttPassword());
 
@@ -897,6 +906,7 @@ public class SettingsActivity extends AppCompatActivity {
 
         // 6. Nút Lưu riêng cho MQTT Broker & Tài khoản
         btnSaveMqttConfig.setOnClickListener(v -> saveMqttBrokerAndCredentials());
+        btnApplyServerHost.setOnClickListener(v -> applyServerHost());
 
         btnSaveHttpConfig.setOnClickListener(v -> saveAndPublishHttp());
 
@@ -1182,7 +1192,7 @@ public class SettingsActivity extends AppCompatActivity {
         }
     }
 
-    // ==================== KẾT NỐI HIVEMQ CLOUD ====================
+    // ==================== KẾT NỐI MQTT BROKER ====================
 
     private void refreshMqttActions() {
         boolean ready = mqttClient != null && mqttClient.isConnected();
@@ -1193,7 +1203,7 @@ public class SettingsActivity extends AppCompatActivity {
         refreshAutomationControls();
     }
 
-    private void connectHiveMq() {
+    private void connectMqttBroker() {
         final String broker = config.getMqttBroker();
         final String username = config.getMqttUsername();
         final String password = config.getMqttPassword();
@@ -1207,12 +1217,12 @@ public class SettingsActivity extends AppCompatActivity {
                     @Override
                     public void connectComplete(boolean reconnect, String uri) {
                         isMqttConnected = true;
-                        Log.i(TAG, "HiveMQ connected");
+                        Log.i(TAG, "MQTT broker connected");
                         subscribeScanResultTopic();
                         handler.post(() -> {
                             refreshMqttActions();
                             if (txtSettingsMqttStatus != null) {
-                                txtSettingsMqttStatus.setText("✓ Trạng thái: Đã kết nối HiveMQ Cloud • Sẵn sàng");
+                                txtSettingsMqttStatus.setText("✓ Trạng thái: Đã kết nối MQTT • Sẵn sàng");
                                 txtSettingsMqttStatus.setTextColor(android.graphics.Color.rgb(22, 163, 74));
                             }
                         });
@@ -1221,11 +1231,11 @@ public class SettingsActivity extends AppCompatActivity {
                     @Override
                     public void connectionLost(Throwable cause) {
                         isMqttConnected = false;
-                        Log.w(TAG, "HiveMQ connection lost", cause);
+                        Log.w(TAG, "MQTT connection lost", cause);
                         handler.post(() -> {
                             refreshMqttActions();
                             if (txtSettingsMqttStatus != null) {
-                                txtSettingsMqttStatus.setText("⚠ Trạng thái: Mất kết nối HiveMQ • Đang thử lại...");
+                                txtSettingsMqttStatus.setText("⚠ Trạng thái: Mất kết nối MQTT • Đang thử lại...");
                                 txtSettingsMqttStatus.setTextColor(android.graphics.Color.rgb(220, 38, 38));
                             }
                             txtAutomationConnection.setText(
@@ -1273,7 +1283,7 @@ public class SettingsActivity extends AppCompatActivity {
                     handler.post(() -> {
                         refreshMqttActions();
                         if (txtSettingsMqttStatus != null) {
-                            txtSettingsMqttStatus.setText("✓ Trạng thái: Đã kết nối HiveMQ Cloud • Sẵn sàng");
+                            txtSettingsMqttStatus.setText("✓ Trạng thái: Đã kết nối MQTT • Sẵn sàng");
                             txtSettingsMqttStatus.setTextColor(android.graphics.Color.rgb(22, 163, 74));
                         }
                     });
@@ -1282,7 +1292,7 @@ public class SettingsActivity extends AppCompatActivity {
                 @Override
                 public void onFailure(IMqttToken token, Throwable exception) {
                     isMqttConnected = false;
-                    Log.e(TAG, "Lỗi kết nối HiveMQ", exception);
+                    Log.e(TAG, "Lỗi kết nối MQTT", exception);
                     handler.post(() -> {
                         refreshMqttActions();
                         if (txtSettingsMqttStatus != null) {
@@ -1627,7 +1637,59 @@ public class SettingsActivity extends AppCompatActivity {
         txtSettingsMqttStatus.setTextColor(android.graphics.Color.rgb(217, 119, 6));
 
         refreshMqttActions();
-        connectHiveMq();
+        connectMqttBroker();
+    }
+
+    private void applyServerHost() {
+        String host = edtServerHost.getText().toString().trim();
+        if (!isValidServerHost(host)) {
+            edtServerHost.setError("Nhập IP hoặc tên máy chủ, không kèm giao thức hay cổng");
+            return;
+        }
+        try {
+            String broker = replaceUrlHost(edtMqttBroker.getText().toString().trim(), host);
+            String httpUrl = replaceUrlHost(edtHttpUrl.getText().toString().trim(), host);
+            if (broker == null || httpUrl == null) {
+                showSettingsFeedback("Không đọc được URL MQTT hoặc HTTP hiện tại. Kiểm tra hai URL trước khi đổi IP.", true);
+                return;
+            }
+            edtMqttBroker.setText(broker);
+            edtHttpUrl.setText(httpUrl);
+            config.setMqttBroker(broker);
+            config.setHttpApiUrl(httpUrl);
+
+            if (mqttClient != null) {
+                try {
+                    if (mqttClient.isConnected()) mqttClient.disconnect();
+                    mqttClient.close();
+                } catch (Exception ignored) {
+                }
+                mqttClient = null;
+            }
+            refreshMqttActions();
+            connectMqttBroker();
+            showSettingsFeedback("Đã đổi IP trong cả URL MQTT và HTTP của app. Cập nhật cùng IP trên dashboard ESP32; SSID/mật khẩu Wi-Fi mới cần lưu riêng.", false);
+        } catch (URISyntaxException error) {
+            showSettingsFeedback("URL không hợp lệ; chưa thay đổi cấu hình.", true);
+        }
+    }
+
+    private static boolean isValidServerHost(String host) {
+        if (host.isEmpty() || host.contains("://") || host.contains("/") || host.contains("@")) return false;
+        try {
+            URI uri = new URI("http://" + host);
+            return uri.getHost() != null && uri.getPort() == -1 && uri.getRawPath().isEmpty()
+                    && uri.getRawQuery() == null && uri.getRawFragment() == null;
+        } catch (URISyntaxException error) {
+            return false;
+        }
+    }
+
+    private static String replaceUrlHost(String value, String host) throws URISyntaxException {
+        URI uri = new URI(value);
+        if (uri.getScheme() == null || uri.getHost() == null) return null;
+        return new URI(uri.getScheme(), uri.getUserInfo(), host, uri.getPort(), uri.getPath(),
+                uri.getQuery(), uri.getFragment()).toString();
     }
 
     private void saveAndPublishHttp() {

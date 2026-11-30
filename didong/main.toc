@@ -1,0 +1,106 @@
+\contentsline {section}{LỜI CAM ĐOAN}{V}{section*.1}%
+\contentsline {section}{LỜI CẢM ƠN}{VI}{section*.2}%
+\contentsline {section}{DANH MỤC HÌNH ẢNH}{X}{section*.4}%
+\contentsline {section}{DANH MỤC BẢNG BIỂU}{XI}{section*.5}%
+\contentsline {section}{DANH MỤC TỪ VIẾT TẮT}{XII}{section*.6}%
+\contentsline {section}{\numberline {1}MỞ ĐẦU (TỔNG QUAN VỀ ĐỀ TÀI)}{1}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Đặt vấn đề và lý do chọn đề tài}{1}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Mục tiêu của đề tài}{1}{subsection.1.2}%
+\contentsline {subsubsection}{\numberline {1.2.1}Mục tiêu tổng quát}{1}{subsubsection.1.2.1}%
+\contentsline {subsubsection}{\numberline {1.2.2}Mục tiêu cụ thể}{2}{subsubsection.1.2.2}%
+\contentsline {subsection}{\numberline {1.3}Đối tượng và phạm vi nghiên cứu}{2}{subsection.1.3}%
+\contentsline {subsubsection}{\numberline {1.3.1}Đối tượng nghiên cứu}{2}{subsubsection.1.3.1}%
+\contentsline {subsubsection}{\numberline {1.3.2}Phạm vi nghiên cứu}{2}{subsubsection.1.3.2}%
+\contentsline {subsection}{\numberline {1.4}Phương pháp nghiên cứu và thực hiện}{3}{subsection.1.4}%
+\contentsline {subsection}{\numberline {1.5}Tổng quan hệ thống Smart Pool}{4}{subsection.1.5}%
+\contentsline {section}{\numberline {2}CƠ SỞ LÝ THUYẾT}{5}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Vi điều khiển ESP32-S3 và nền tảng ESP-IDF}{5}{subsection.2.1}%
+\contentsline {subsubsection}{\numberline {2.1.1}Tổng quan về ESP32-S3}{5}{subsubsection.2.1.1}%
+\contentsline {subsubsection}{\numberline {2.1.2}Vai trò của ESP32-S3 trong hệ thống SmartPool}{5}{subsubsection.2.1.2}%
+\contentsline {subsubsection}{\numberline {2.1.3}Nền tảng phần mềm ESP-IDF 5.5.6}{6}{subsubsection.2.1.3}%
+\contentsline {subsubsection}{\numberline {2.1.4}Sơ đồ chân kết nối sử dụng trong SmartPool}{6}{subsubsection.2.1.4}%
+\contentsline {subsection}{\numberline {2.2}Cảm biến nhiệt độ DS18B20 và giao thức 1-Wire}{8}{subsection.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.1}Đặc điểm của cảm biến DS18B20}{8}{subsubsection.2.2.1}%
+\contentsline {subsubsection}{\numberline {2.2.2}Nguyên lý giao tiếp 1-Wire}{9}{subsubsection.2.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.3}Quy trình đo và kiểm tra dữ liệu}{9}{subsubsection.2.2.3}%
+\contentsline {subsubsection}{\numberline {2.2.4}Kết nối DS18B20 với ESP32-S3}{10}{subsubsection.2.2.4}%
+\contentsline {subsection}{\numberline {2.3}Cảm biến mực nước analog và bộ chuyển đổi ADC}{10}{subsection.2.3}%
+\contentsline {subsubsection}{\numberline {2.3.1}Nguyên lý hoạt động}{10}{subsubsection.2.3.1}%
+\contentsline {subsubsection}{\numberline {2.3.2}ADC trên ESP32-S3}{12}{subsubsection.2.3.2}%
+\contentsline {subsubsection}{\numberline {2.3.3}Kết nối cảm biến mực nước}{13}{subsubsection.2.3.3}%
+\contentsline {subsubsection}{\numberline {2.3.4}Phân loại trạng thái mực nước}{13}{subsubsection.2.3.4}%
+\contentsline {subsection}{\numberline {2.4}Module relay và điều khiển hai máy bơm}{14}{subsection.2.4}%
+\contentsline {subsubsection}{\numberline {2.4.1}Nguyên lý hoạt động của relay}{14}{subsubsection.2.4.1}%
+\contentsline {subsubsection}{\numberline {2.4.2}Phân công relay và chức năng máy bơm}{14}{subsubsection.2.4.2}%
+\contentsline {subsubsection}{\numberline {2.4.3}Nguồn cấp và lưu ý khi đấu nối}{15}{subsubsection.2.4.3}%
+\contentsline {subsection}{\numberline {2.5}Giao thức MQTT}{16}{subsection.2.5}%
+\contentsline {subsubsection}{\numberline {2.5.1}Khái niệm và mô hình hoạt động}{16}{subsubsection.2.5.1}%
+\contentsline {subsubsection}{\numberline {2.5.2}Chất lượng dịch vụ QoS và Retained Message}{17}{subsubsection.2.5.2}%
+\contentsline {subsubsection}{\numberline {2.5.3}LWT và bảo mật kết nối}{17}{subsubsection.2.5.3}%
+\contentsline {subsubsection}{\numberline {2.5.4}Các Topic MQTT trong SmartPool}{18}{subsubsection.2.5.4}%
+\contentsline {subsection}{\numberline {2.6}HTTP, REST API và định dạng JSON}{19}{subsection.2.6}%
+\contentsline {subsubsection}{\numberline {2.6.1}Giao thức HTTP và mô hình REST API}{19}{subsubsection.2.6.1}%
+\contentsline {subsubsection}{\numberline {2.6.2}Định dạng dữ liệu JSON}{19}{subsubsection.2.6.2}%
+\contentsline {subsubsection}{\numberline {2.6.3}Ứng dụng HTTP trong SmartPool}{19}{subsubsection.2.6.3}%
+\contentsline {subsection}{\numberline {2.7}Lập trình ứng dụng Android}{21}{subsection.2.7}%
+\contentsline {subsubsection}{\numberline {2.7.1}Tổng quan và cấu trúc ứng dụng}{21}{subsubsection.2.7.1}%
+\contentsline {subsubsection}{\numberline {2.7.2}Xử lý tác vụ và giám sát nền}{21}{subsubsection.2.7.2}%
+\contentsline {subsubsection}{\numberline {2.7.3}Lưu cấu hình và thư viện sử dụng}{22}{subsubsection.2.7.3}%
+\contentsline {subsection}{\numberline {2.8}Máy chủ XAMPP, PHP và MySQL}{23}{subsection.2.8}%
+\contentsline {subsubsection}{\numberline {2.8.1}Vai trò của XAMPP}{23}{subsubsection.2.8.1}%
+\contentsline {subsubsection}{\numberline {2.8.2}Cơ sở dữ liệu MySQL}{23}{subsubsection.2.8.2}%
+\contentsline {subsubsection}{\numberline {2.8.3}Một số nguyên tắc xử lý dữ liệu}{24}{subsubsection.2.8.3}%
+\contentsline {subsection}{\numberline {2.9}Cơ chế an toàn và chịu lỗi trong hệ thống SmartPool}{24}{subsection.2.9}%
+\contentsline {subsubsection}{\numberline {2.9.1}Cơ chế Fail-safe}{24}{subsubsection.2.9.1}%
+\contentsline {subsubsection}{\numberline {2.9.2}Lưu trữ và gửi bù dữ liệu}{25}{subsubsection.2.9.2}%
+\contentsline {subsubsection}{\numberline {2.9.3}Khóa liên động giữa hai máy bơm}{25}{subsubsection.2.9.3}%
+\contentsline {subsubsection}{\numberline {2.9.4}Xác nhận lệnh và kiểm tra dữ liệu}{25}{subsubsection.2.9.4}%
+\contentsline {section}{\numberline {3}THIẾT KẾ HỆ THỐNG}{27}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Phân tích yêu cầu và phương án thiết kế}{27}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Thiết kế phần cứng}{27}{subsection.3.2}%
+\contentsline {subsubsection}{\numberline {3.2.1}Danh mục linh kiện}{28}{subsubsection.3.2.1}%
+\contentsline {subsubsection}{\numberline {3.2.2}Phân công chân kết nối}{28}{subsubsection.3.2.2}%
+\contentsline {subsubsection}{\numberline {3.2.3}Thiết kế mạch cấp nguồn}{30}{subsubsection.3.2.3}%
+\contentsline {subsubsection}{\numberline {3.2.4}Nguyên lý kết nối phần cứng}{30}{subsubsection.3.2.4}%
+\contentsline {subsection}{\numberline {3.3}Thiết kế firmware ESP32-S3}{30}{subsection.3.3}%
+\contentsline {subsubsection}{\numberline {3.3.1}Cấu trúc mã nguồn}{30}{subsubsection.3.3.1}%
+\contentsline {subsubsection}{\numberline {3.3.2}Khởi động và vòng lặp thu thập dữ liệu}{31}{subsubsection.3.3.2}%
+\contentsline {paragraph}{\numberline { 3.3.2.1 }Lưu đồ khởi động và thu thập dữ liệu}{32}{paragraph.3.3.2.1}%
+\contentsline {subsubsection}{\numberline {3.3.3}Điều khiển relay và các cơ chế an toàn}{33}{subsubsection.3.3.3}%
+\contentsline {subsubsection}{\numberline {3.3.4}Chế độ điều khiển bơm tự động}{34}{subsubsection.3.3.4}%
+\contentsline {paragraph}{\numberline { 3.3.4.1 }Sơ đồ trạng thái điều khiển tự động}{35}{paragraph.3.3.4.1}%
+\contentsline {subsubsection}{\numberline {3.3.5}Hàng đợi dữ liệu và kết nối mạng}{35}{subsubsection.3.3.5}%
+\contentsline {subsubsection}{\numberline {3.3.6}Giao diện web cục bộ trên ESP32-S3}{35}{subsubsection.3.3.6}%
+\contentsline {subsubsection}{\numberline {3.3.7}Cấu hình firmware}{36}{subsubsection.3.3.7}%
+\contentsline {subsection}{\numberline {3.4}Thiết kế giao thức MQTT}{37}{subsection.3.4}%
+\contentsline {subsubsection}{\numberline {3.4.1}Cấu trúc bản tin MQTT}{37}{subsubsection.3.4.1}%
+\contentsline {subsubsection}{\numberline {3.4.2}Cấu hình và xác nhận bản tin}{38}{subsubsection.3.4.2}%
+\contentsline {subsubsection}{\numberline {3.4.3}Quy tắc an toàn trong giao tiếp MQTT}{38}{subsubsection.3.4.3}%
+\contentsline {paragraph}{\numberline { 3.4.3.1 }Lưu đồ xử lý lệnh MQTT}{39}{paragraph.3.4.3.1}%
+\contentsline {subsection}{\numberline {3.5}Thiết kế cơ sở dữ liệu MySQL}{40}{subsection.3.5}%
+\contentsline {subsubsection}{\numberline {3.5.1}Cấu trúc các bảng}{40}{subsubsection.3.5.1}%
+\contentsline {subsubsection}{\numberline {3.5.2}Chức năng các bảng}{40}{subsubsection.3.5.2}%
+\contentsline {subsubsection}{\numberline {3.5.3}Quản lý và bảo đảm dữ liệu}{41}{subsubsection.3.5.3}%
+\contentsline {subsection}{\numberline {3.6}Thiết kế API PHP (\texttt {pool\_api.php})}{41}{subsection.3.6}%
+\contentsline {subsubsection}{\numberline {3.6.1}Các điểm cuối của API}{41}{subsubsection.3.6.1}%
+\contentsline {subsubsection}{\numberline {3.6.2}Quy trình xử lý yêu cầu}{42}{subsubsection.3.6.2}%
+\contentsline {paragraph}{\numberline { 3.6.2.1 }Lưu đồ xử lý API PHP}{43}{paragraph.3.6.2.1}%
+\contentsline {subsubsection}{\numberline {3.6.3}Mã trạng thái và xử lý lỗi}{43}{subsubsection.3.6.3}%
+\contentsline {subsection}{\numberline {3.7}Thiết kế ứng dụng Android}{43}{subsection.3.7}%
+\contentsline {subsubsection}{\numberline {3.7.1}Kiến trúc tổng thể}{44}{subsubsection.3.7.1}%
+\contentsline {subsubsection}{\numberline {3.7.2}Màn hình giám sát và điều khiển}{44}{subsubsection.3.7.2}%
+\contentsline {subsubsection}{\numberline {3.7.3}Điều khiển máy bơm có xác nhận}{45}{subsubsection.3.7.3}%
+\contentsline {paragraph}{\numberline { 3.7.3.1 }Lưu đồ điều khiển máy bơm trên Android}{45}{paragraph.3.7.3.1}%
+\contentsline {subsubsection}{\numberline {3.7.4}Cảnh báo và dịch vụ chạy nền}{45}{subsubsection.3.7.4}%
+\contentsline {subsubsection}{\numberline {3.7.5}Màn hình cài đặt}{46}{subsubsection.3.7.5}%
+\contentsline {subsection}{\numberline {3.8}Tổng hợp cơ chế an toàn và chịu lỗi}{47}{subsection.3.8}%
+\contentsline {section}{\numberline {4}THỬ NGHIỆM VÀ ĐÁNH GIÁ KẾT QUẢ}{49}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Môi trường và phạm vi đánh giá}{49}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Kịch bản kiểm thử và tiêu chí}{49}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Kết quả quan sát qua ảnh chụp}{51}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}Đánh giá chức năng và giới hạn}{55}{subsection.4.4}%
+\contentsline {section}{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}{56}{section*.53}%
+\contentsline {section}{TÀI LIỆU THAM KHẢO}{58}{section*.54}%
+\contentsline {section}{PHỤ LỤC}{59}{section*.55}%
+\contentsline {section}{VIDEO DEMO}{61}{section*.56}%
+\contentsfinish 

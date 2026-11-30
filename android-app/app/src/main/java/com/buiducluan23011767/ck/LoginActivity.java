@@ -121,8 +121,8 @@ public class LoginActivity extends AppCompatActivity {
                     if (responseCode == 401) {
                         status.setText("Tên đăng nhập hoặc mật khẩu không đúng.");
                     } else if (responseCode == 0) {
-                        status.setText("Không thể kết nối máy chủ. Kiểm tra mạng và URL API ở trên; "
-                                + "nếu Quick Tunnel đổi địa chỉ, nhập URL mới từ file smartpool-endpoints.txt trên Pi.");
+                        status.setText("Không kết nối được máy chủ. Kiểm tra URL API, đảm bảo điện thoại và máy tính cùng Wi-Fi, "
+                                + "Apache đang chạy và Windows Firewall cho phép cổng 80.");
                     } else {
                         status.setText(String.format(Locale.getDefault(),
                                 "Đăng nhập thất bại (HTTP %d).", responseCode));

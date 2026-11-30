@@ -1,0 +1,717 @@
+
+% ==================================================
+% CHƯƠNG 2: CƠ SỞ LÝ THUYẾT
+% Nội dung đã rút gọn và cập nhật theo sơ đồ chân SmartPool
+% ==================================================
+
+\providecommand{\SmartPoolFigure}[4]{%
+    \begin{figure}[htbp]
+        \centering
+        \IfFileExists{#2}{%
+            \includegraphics[width=#3\textwidth,keepaspectratio]{#2}%
+        }{%
+            \fbox{%
+                \parbox[c][3.2cm][c]{0.84\textwidth}{%
+                    \centering
+                    \textbf{VỊ TRÍ CHÈN HÌNH MINH HỌA}\\[6pt]
+                    \small Tên tệp: \texttt{\detokenize{#2}}\\[4pt]
+                    \small Đặt ảnh đúng tên vào thư mục dự án để hiển thị tại đây.
+                }%
+            }%
+        }%
+        \caption{#4}
+        \label{#1}
+    \end{figure}
+}
+
+% Chú thích: các khung hình bên dưới là vị trí chờ ảnh. Khi bổ sung ảnh,
+% đặt tệp đúng tên trong thư mục images/ của dự án Overleaf.
+
+\subsection{Vi điều khiển ESP32-S3 và nền tảng ESP-IDF}
+\label{subsec:esp32s3_espidf}
+
+\subsubsection{Tổng quan về ESP32-S3}
+
+ESP32-S3 là vi điều khiển tích hợp hệ thống trên một chip (System on Chip -- SoC) do Espressif Systems phát triển, phù hợp với các ứng dụng nhúng và Internet vạn vật (Internet of Things -- IoT). Thiết bị sử dụng bộ xử lý Xtensa LX7 32-bit lõi kép, tần số tối đa 240 MHz, đồng thời tích hợp Wi-Fi 2,4 GHz và Bluetooth Low Energy.
+
+ESP32-S3 có các ngoại vi như GPIO, ADC, UART, SPI, I2C, PWM và RMT. Những ngoại vi này cho phép vi điều khiển kết nối với cảm biến, module relay và các thiết bị ngoại vi khác. Khả năng xử lý và kết nối mạng trên cùng một chip giúp giảm số lượng linh kiện, phù hợp với mô hình giám sát và điều khiển IoT.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Một số đặc điểm của ESP32-S3}
+    \label{tab:esp32s3_specs}
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\textwidth}{|p{4cm}|X|}
+        \hline
+        \textbf{Thông số} & \textbf{Đặc điểm} \\ \hline
+        Bộ xử lý & Xtensa LX7 32-bit, lõi kép \\ \hline
+        Tần số tối đa & 240 MHz \\ \hline
+        Wi-Fi & IEEE 802.11 b/g/n, băng tần 2,4 GHz \\ \hline
+        Bluetooth & Bluetooth Low Energy \\ \hline
+        ADC & Bộ chuyển đổi SAR, độ phân giải tối đa 12 bit \\ \hline
+        Ngoại vi & GPIO, UART, SPI, I2C, PWM, RMT và bộ định thời \\ \hline
+        Bộ nhớ & SRAM tích hợp; Flash/PSRAM phụ thuộc module hoặc bo mạch \\ \hline
+    \end{tabularx}
+\end{table}
+
+Hình~\ref{fig:esp32s3-board} minh họa bo mạch ESP32-S3 được sử dụng trong mô hình.
+
+\SmartPoolFigure{fig:esp32s3-board}{images/esp32_s3.png}{0.62}{Bo mạch ESP32-S3 được sử dụng làm bộ điều khiển trung tâm trong hệ thống SmartPool.}
+
+\subsubsection{Vai trò của ESP32-S3 trong hệ thống SmartPool}
+
+Trong hệ thống SmartPool, ESP32-S3 là bộ điều khiển trung tâm, thực hiện các nhiệm vụ chính: thu thập dữ liệu nhiệt độ và mực nước, xử lý lệnh điều khiển, điều khiển hai máy bơm thông qua relay và trao đổi dữ liệu với ứng dụng Android, MQTT Broker và máy chủ XAMPP.
+
+Đối với cảm biến DS18B20, ESP32-S3 giao tiếp bằng chuẩn 1-Wire để đọc nhiệt độ nước tại bể chính. Cảm biến mực nước cung cấp tín hiệu analog, được đưa vào bộ ADC để chuyển thành giá trị số. Sau khi xử lý, dữ liệu được gửi qua MQTT hoặc HTTP theo chức năng tương ứng.
+
+ESP32-S3 còn hỗ trợ hai chế độ Wi-Fi. Ở chế độ Access Point (AP), thiết bị tạo mạng riêng để người dùng kết nối và cấu hình Wi-Fi ban đầu. Ở chế độ Station (STA), thiết bị kết nối vào mạng Wi-Fi có sẵn để trao đổi dữ liệu với Broker và máy chủ. Firmware cũng tích hợp máy chủ web cục bộ để hỗ trợ cấu hình và kiểm tra thiết bị.
+
+\subsubsection{Nền tảng phần mềm ESP-IDF 5.5.6}
+
+ESP-IDF là bộ công cụ phát triển chính thức của Espressif dành cho các dòng ESP32. Trong đề tài, firmware được lập trình bằng ngôn ngữ C trên ESP-IDF 5.5.6 và sử dụng FreeRTOS để tổ chức các tác vụ như đọc cảm biến, điều khiển relay, quản lý Wi-Fi và giao tiếp mạng.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Một số thành phần ESP-IDF được sử dụng trong SmartPool}
+    \label{tab:espidf_components}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|p{4cm}|X|}
+        \hline
+        \textbf{Thành phần} & \textbf{Chức năng trong hệ thống} \\ \hline
+        FreeRTOS & Quản lý các tác vụ đọc cảm biến, truyền thông và điều khiển. \\ \hline
+        \texttt{esp\_wifi}, \texttt{esp\_netif} & Cấu hình và quản lý kết nối Wi-Fi AP/STA. \\ \hline
+        \texttt{esp\_http\_server} & Tạo máy chủ web cục bộ để cấu hình và điều khiển. \\ \hline
+        \texttt{esp\_http\_client} & Gửi yêu cầu HTTP đến API PHP. \\ \hline
+        ESP-MQTT & Kết nối MQTT Broker, đăng ký Topic và gửi bản tin. \\ \hline
+        ADC Oneshot & Đọc tín hiệu analog từ cảm biến mực nước. \\ \hline
+        \texttt{onewire\_bus}, \texttt{ds18b20}, RMT & Giao tiếp và đọc dữ liệu từ cảm biến DS18B20. \\ \hline
+        NVS & Lưu cấu hình và hàng đợi dữ liệu khi mất kết nối. \\ \hline
+        cJSON & Tạo và phân tích dữ liệu JSON. \\ \hline
+        SNTP, Mbed TLS & Hỗ trợ đồng bộ thời gian và kết nối TLS khi Broker yêu cầu. \\ \hline
+    \end{tabularx}
+\end{table}
+
+Ngoài ra, ESP-IDF hỗ trợ Kconfig và menuconfig để thiết lập các tham số biên dịch. Trong SmartPool, các thông số như GPIO, ngưỡng cảm biến và tùy chọn hoạt động có thể được cấu hình riêng, giúp việc thay đổi phần cứng và thử nghiệm thuận tiện hơn.
+
+\subsubsection{Sơ đồ chân kết nối sử dụng trong SmartPool}
+
+Các chân GPIO được sử dụng trong mô hình được tổng hợp trong Bảng~\ref{tab:smartpool_gpio}. Đây là sơ đồ chân áp dụng cho phần cứng hiện tại.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Bảng phân công chân kết nối ESP32-S3}
+    \label{tab:smartpool_gpio}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabularx}{\textwidth}{|p{3.3cm}|p{3cm}|X|}
+        \hline
+        \textbf{Thiết bị} & \textbf{Chân ESP32-S3} & \textbf{Chức năng} \\ \hline
+        DS18B20 (DQ) & GPIO9 & Đường dữ liệu giao tiếp 1-Wire; kéo lên 3,3 V qua điện trở 4,7 k$\Omega$. \\ \hline
+        Cảm biến mực nước (AO) & GPIO10 & Đầu vào analog, ADC1\_CH9; điện áp AO không vượt quá 3,3 V. \\ \hline
+        Relay 1 (IN1) & GPIO15 & Điều khiển bơm cấp nước từ bể phụ vào bể chính. \\ \hline
+        Relay 2 (IN2) & GPIO16 & Điều khiển bơm đưa nước từ bể chính đến khu vực xử lý nước thải. \\ \hline
+    \end{tabularx}
+\end{table}
+
+\subsection{Cảm biến nhiệt độ DS18B20 và giao thức 1-Wire}
+\label{subsec:ds18b20_1wire}
+
+\subsubsection{Đặc điểm của cảm biến DS18B20}
+
+DS18B20 là cảm biến nhiệt độ kỹ thuật số, truyền dữ liệu đến vi điều khiển thông qua giao thức 1-Wire. Cảm biến có dải đo từ $-55^\circ C$ đến $+125^\circ C$, độ phân giải có thể cấu hình từ 9 bit đến 12 bit. Trong khoảng từ $-10^\circ C$ đến $+85^\circ C$, độ chính xác điển hình là $\pm 0,5^\circ C$.
+
+Mỗi cảm biến có một mã định danh ROM dài 64 bit. Mã này cho phép vi điều khiển phân biệt từng cảm biến khi nhiều thiết bị dùng chung một bus. Trong mô hình SmartPool hiện tại, một cảm biến DS18B20 dạng đầu dò chống nước được đặt tại bể chính để theo dõi nhiệt độ nước.
+
+Hình~\ref{fig:ds18b20-probe} minh họa cảm biến DS18B20 dạng đầu dò chống nước.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.62\textwidth]
+    {images/ds18b20_probe.png}
+    \caption{Cảm biến nhiệt độ DS18B20 dạng đầu dò chống nước sử dụng trong mô hình SmartPool.}
+    \label{fig:ds18b20-probe}
+\end{figure}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Thông số cơ bản của DS18B20}
+    \label{tab:ds18b20_specs}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|p{4cm}|X|}
+        \hline
+        \textbf{Thông số} & \textbf{Giá trị} \\ \hline
+        Dải đo & $-55^\circ C$ đến $+125^\circ C$ \\ \hline
+        Độ chính xác điển hình & $\pm 0,5^\circ C$ trong khoảng $-10^\circ C$ đến $+85^\circ C$ \\ \hline
+        Độ phân giải & 9, 10, 11 hoặc 12 bit \\ \hline
+        Giao thức & 1-Wire \\ \hline
+        Mã định danh & ROM 64 bit \\ \hline
+        Bộ nhớ đọc & Scratchpad gồm 9 byte \\ \hline
+        Thời gian chuyển đổi tối đa & 750 ms ở độ phân giải 12 bit \\ \hline
+    \end{tabularx}
+\end{table}
+
+\subsubsection{Nguyên lý giao tiếp 1-Wire}
+
+1-Wire là giao thức truyền dữ liệu nối tiếp, cho phép thiết bị điều khiển chính (Master) giao tiếp với một hoặc nhiều thiết bị ngoại vi (Slave) trên một đường dữ liệu. Trong SmartPool, ESP32-S3 là Master và DS18B20 là Slave.
+
+Chân DQ của DS18B20 là đường dữ liệu hai chiều kiểu Open-Drain. Vì vậy, bus cần một điện trở kéo lên để duy trì mức logic cao khi các thiết bị không truyền dữ liệu. Mô hình sử dụng điện trở 4,7 k$\Omega$ nối từ DQ lên nguồn 3,3 V.
+
+Một giao dịch 1-Wire thường gồm các bước: Master gửi xung Reset, cảm biến phản hồi Presence, Master gửi lệnh ROM, sau đó gửi lệnh chức năng để yêu cầu đo hoặc đọc dữ liệu. Dữ liệu được truyền theo thứ tự bit thấp trước (LSB First).
+
+\subsubsection{Quy trình đo và kiểm tra dữ liệu}
+
+Quá trình đọc nhiệt độ được thực hiện theo trình tự sau:
+
+\begin{enumerate}
+    \item ESP32-S3 khởi tạo bus và gửi xung Reset để kiểm tra sự hiện diện của cảm biến.
+    \item Master chọn cảm biến. Với mô hình chỉ có một cảm biến, có thể sử dụng lệnh Skip ROM.
+    \item Gửi lệnh Convert T (0x44) để yêu cầu cảm biến đo và chuyển đổi nhiệt độ.
+    \item Chờ quá trình chuyển đổi hoàn tất. Ở độ phân giải 12 bit, thời gian chuyển đổi tối đa là 750 ms.
+    \item Gửi lệnh Read Scratchpad (0xBE) để đọc 9 byte dữ liệu.
+    \item Kiểm tra CRC, sau đó ghép hai byte nhiệt độ và chuyển đổi thành giá trị độ C.
+\end{enumerate}
+
+CRC là phương pháp kiểm tra tính toàn vẹn dữ liệu. Nếu CRC nhận được không khớp với CRC tính lại, firmware không sử dụng mẫu đo đó và thực hiện đọc lại theo cơ chế đã thiết kế. Trong SmartPool, chương trình thử đọc lại một lần sau khoảng 20 ms.
+
+Giá trị $85^\circ C$ có thể xuất hiện khi cảm biến vừa cấp nguồn nhưng chưa hoàn thành lần chuyển đổi mới. Vì vậy, firmware cần đảm bảo quá trình đo đã hoàn tất trước khi sử dụng dữ liệu này để cập nhật thông tin giám sát.
+
+\subsubsection{Kết nối DS18B20 với ESP32-S3}
+
+Cảm biến DS18B20 được cấp nguồn 3,3 V; chân GND nối chung với GND của ESP32-S3; chân DQ kết nối GPIO9. Điện trở kéo lên 4,7 k$\Omega$ được mắc giữa DQ và 3,3 V.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Kết nối cảm biến DS18B20}
+    \label{tab:ds18b20_connection}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|p{3cm}|p{3cm}|X|}
+        \hline
+        \textbf{Chân cảm biến} & \textbf{Kết nối} & \textbf{Chức năng} \\ \hline
+        VDD & 3,3 V & Cấp nguồn cho cảm biến. \\ \hline
+        DQ & GPIO9 & Truyền dữ liệu 1-Wire. \\ \hline
+        GND & GND & Mass chung với ESP32-S3. \\ \hline
+    \end{tabularx}
+\end{table}
+
+Sơ đồ đấu nối cảm biến với ESP32-S3 được minh họa tại Hình~\ref{fig:ds18b20-wiring}.
+
+\SmartPoolFigure{fig:ds18b20-wiring}{images/ds18b20_wiring.png}{0.78}{Sơ đồ kết nối DS18B20 với ESP32-S3: DQ nối GPIO9 và điện trở kéo lên 4,7 k$\Omega$ nối đến 3,3 V.}
+
+Trong ESP-IDF 5.5.6, firmware sử dụng các component \texttt{onewire\_bus} và \texttt{ds18b20} để quản lý bus, nhận diện cảm biến và đọc nhiệt độ. Ngoại vi RMT được sử dụng để hỗ trợ tạo và thu nhận các xung có thời gian phù hợp với giao thức 1-Wire.
+
+\subsection{Cảm biến mực nước analog và bộ chuyển đổi ADC}
+\label{subsec:water_sensor_adc}
+
+\subsubsection{Nguyên lý hoạt động}
+
+Cảm biến mực nước analog cung cấp tín hiệu điện áp tại chân AO. Khi trạng thái tiếp xúc với nước thay đổi, điện áp đầu ra của cảm biến cũng thay đổi. ESP32-S3 tiếp nhận tín hiệu này thông qua bộ chuyển đổi tương tự - số ADC để tạo ra giá trị số phục vụ xử lý.
+
+Giá trị đầu ra thực tế phụ thuộc vào đặc tính cảm biến và cách lắp đặt. Vì vậy, cần hiệu chỉnh ngưỡng bằng cách đo tín hiệu ở các mức nước khác nhau trên mô hình thực tế.
+
+Hình~\ref{fig:water-level-sensor} là hình ảnh cảm biến mực nước analog được sử dụng trong mô hình.
+
+\SmartPoolFigure{fig:water-level-sensor}{images/water_level_sensor.png}{0.58}{Cảm biến mực nước analog được sử dụng để theo dõi tình trạng nước trong mô hình.}
+
+\subsubsection{ADC trên ESP32-S3}
+
+ADC (Analog-to-Digital Converter) chuyển đổi điện áp tương tự thành giá trị số. Với độ phân giải 12 bit, giá trị ADC thô có thể nằm trong khoảng:
+
+\[
+ADC_{\mathrm{raw}} \in [0,4095]
+\]
+
+Trong điều kiện lý tưởng, quan hệ gần đúng giữa điện áp đầu vào và giá trị ADC được biểu diễn như sau:
+
+\[
+ADC_{\mathrm{raw}} \approx
+\frac{V_{\mathrm{in}}}{V_{\mathrm{FS}}}\times 4095
+\]
+
+Trong đó $V_{\mathrm{in}}$ là điện áp đầu vào và $V_{\mathrm{FS}}$ là điện áp toàn thang của cấu hình ADC. Giá trị thực tế còn phụ thuộc vào đặc tính ADC, mức suy giảm tín hiệu và sai số phần cứng.
+
+Trong firmware, ADC được cấu hình theo chế độ Oneshot và sử dụng mức suy giảm được thiết lập trong chương trình. Cần lưu ý rằng cấu hình suy giảm ADC không làm chân GPIO trở nên chịu được điện áp 5 V. Điện áp đưa vào GPIO10 phải nằm trong giới hạn cho phép, không vượt quá 3,3 V.
+
+\subsubsection{Kết nối cảm biến mực nước}
+
+Tín hiệu AO của cảm biến được kết nối với GPIO10, tương ứng kênh ADC1\_CH9 trên ESP32-S3. Chân VCC cấp nguồn theo thông số module; chân GND nối chung với GND của vi điều khiển.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Kết nối cảm biến mực nước với ESP32-S3}
+    \label{tab:water_sensor_connection}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|p{3cm}|p{4cm}|X|}
+        \hline
+        \textbf{Chân cảm biến} & \textbf{Chân ESP32-S3} & \textbf{Chức năng} \\ \hline
+        VCC & Nguồn phù hợp & Cấp nguồn cho module cảm biến. \\ \hline
+        AO & GPIO10 (ADC1\_CH9) & Đưa tín hiệu analog vào ADC. \\ \hline
+        GND & GND & Mass chung. \\ \hline
+    \end{tabularx}
+\end{table}
+
+Nếu cảm biến được cấp nguồn 5 V và điện áp AO có thể vượt quá 3,3 V, cần sử dụng mạch chia áp hoặc mạch chuyển đổi mức điện áp trước khi kết nối với GPIO10. Đường tín hiệu analog cũng nên được bố trí cách xa dây cấp nguồn máy bơm và relay để hạn chế nhiễu.
+
+\subsubsection{Phân loại trạng thái mực nước}
+
+Firmware sử dụng giá trị ADC thô để phân loại trạng thái mực nước. Ở cấu hình cơ bản, ngưỡng \texttt{WATER\_LOW\_THRESHOLD} có giá trị mặc định 2000:
+
+\[
+Status =
+\begin{cases}
+0, & ADC_{\mathrm{raw}} < 2000\\
+1, & ADC_{\mathrm{raw}} \geq 2000
+\end{cases}
+\]
+
+Ngoài ra, firmware hỗ trợ cấu hình hai ngưỡng \texttt{water\_min} và \texttt{water\_max} để phân loại thành ba trạng thái:
+
+\[
+Status =
+\begin{cases}
+0, & ADC_{\mathrm{raw}} < water_{\min}\\
+1, & water_{\min} \leq ADC_{\mathrm{raw}} \leq water_{\max}\\
+2, & ADC_{\mathrm{raw}} > water_{\max}
+\end{cases}
+\]
+
+Trong đó, 0 biểu thị mực nước thấp, 1 biểu thị trạng thái bình thường và 2 biểu thị mực nước cao. Các ngưỡng phải thỏa mãn:
+
+\[
+0 \leq water_{\min} < water_{\max} \leq 4095
+\]
+
+Các giá trị ngưỡng cần được hiệu chỉnh bằng thực nghiệm. Giá trị ADC không mặc nhiên tương đương với chiều cao nước hoặc phần trăm mực nước; muốn hiển thị theo đơn vị này cần xây dựng thêm quan hệ hiệu chuẩn.
+
+Để hạn chế nhiễu, firmware có thể lấy nhiều mẫu ADC rồi tính giá trị trung bình:
+
+\[
+ADC_{\mathrm{avg}}=\frac{1}{n}\sum_{i=1}^{n}ADC_i
+\]
+
+Trong đó $n$ là số lần lấy mẫu. Kết quả sau xử lý được chuyển thành mã trạng thái và gửi đến ứng dụng Android qua MQTT hoặc HTTP.
+
+\subsection{Module relay và điều khiển hai máy bơm}
+\label{subsec:relay_pump}
+
+\subsubsection{Nguyên lý hoạt động của relay}
+
+Relay là thiết bị đóng/ngắt mạch điện bằng tín hiệu điều khiển. Module relay hai kênh có hai đầu vào IN1 và IN2, tương ứng với hai kênh tải độc lập. Các tiếp điểm thường gặp gồm COM (tiếp điểm chung), NO (thường hở) và NC (thường đóng).
+
+Trong SmartPool, tiếp điểm COM--NO được sử dụng để đóng/ngắt nguồn cấp cho máy bơm. ESP32-S3 chỉ gửi tín hiệu logic đến đầu vào relay, không cấp trực tiếp dòng điện cho máy bơm.
+
+Tùy loại module, relay có thể kích hoạt ở mức thấp (Active LOW) hoặc mức cao (Active HIGH). Firmware cho phép cấu hình mức kích hoạt cho từng kênh để phù hợp với module thực tế. Khi khởi động, các chân điều khiển cần được đưa về trạng thái tắt nhằm hạn chế việc máy bơm tự hoạt động ngoài ý muốn.
+
+\subsubsection{Phân công relay và chức năng máy bơm}
+
+Mô hình sử dụng hai máy bơm 5 V DC, mỗi máy đảm nhiệm một hướng vận chuyển nước riêng biệt. Bảng~\ref{tab:relay_connection} trình bày sơ đồ kết nối đã cập nhật.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Kết nối relay và chức năng hai máy bơm}
+    \label{tab:relay_connection}
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\textwidth}{|p{2.5cm}|p{2.5cm}|X|}
+        \hline
+        \textbf{Kênh relay} & \textbf{Chân ESP32-S3} & \textbf{Chức năng} \\ \hline
+        Relay 1 (IN1) & GPIO15 & Bơm nước sạch từ bể phụ vào bể chính (\texttt{bom\_vao}). \\ \hline
+        Relay 2 (IN2) & GPIO16 & Bơm nước từ bể chính đến khu vực xử lý nước thải (\texttt{bom\_ra}). \\ \hline
+    \end{tabularx}
+\end{table}
+
+Khi nhận lệnh bật bơm vào, ESP32-S3 điều khiển GPIO15 để kích hoạt Relay 1. Khi nhận lệnh bật bơm ra, vi điều khiển điều khiển GPIO16 để kích hoạt Relay 2. Lệnh tắt đưa relay tương ứng về trạng thái ngắt nguồn tải.
+
+Hai máy bơm có thể được điều khiển độc lập theo chức năng của hệ thống. Firmware cũng hỗ trợ cơ chế khóa liên động để ngăn hai máy bơm chạy đồng thời khi tùy chọn này được kích hoạt.
+
+\subsubsection{Nguồn cấp và lưu ý khi đấu nối}
+
+Nguồn DC 12 V được sử dụng làm nguồn chính. Các bộ hạ áp DC-DC tạo ra các nhánh 5 V phù hợp: một nhánh cấp cho máy bơm và một nhánh cấp cho mạch điều khiển, relay theo yêu cầu của module. Việc tách nhánh nguồn giúp hạn chế ảnh hưởng của dòng khởi động máy bơm đến vi điều khiển.
+
+Các chân GPIO không được dùng để cấp nguồn trực tiếp cho máy bơm. Cần kiểm tra dòng khởi động của bơm và định mức tiếp điểm relay, lựa chọn bộ hạ áp và dây dẫn phù hợp. GND cần được nối chung khi mạch điều khiển yêu cầu tham chiếu chung; nếu module relay có cách ly quang, việc đấu nối phải tuân theo sơ đồ của nhà sản xuất.
+
+Mô hình không sử dụng van xả điều khiển điện. Hai máy bơm đảm nhiệm riêng biệt việc cấp nước sạch và đưa nước từ bể chính đến khu vực xử lý nước thải.
+
+Hình~\ref{fig:relay-and-pumps} minh họa module relay và hai máy bơm được sử dụng để thực hiện hai hướng vận chuyển nước.
+
+\begin{figure}[H]
+    \centering
+
+    % Hình bên trái
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/relay_module.png}
+        \caption{Module relay điều khiển hai máy bơm.}
+        \label{fig:relay-module}
+    \end{subfigure}
+    \hfill
+    % Hình bên phải
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/two_pumps.png}
+        \caption{Hai máy bơm 5 V DC trong hệ thống.}
+        \label{fig:two-pumps}
+    \end{subfigure}
+
+    \caption{Module relay và hai máy bơm trong hệ thống SmartPool.}
+    \label{fig:relay-and-pumps}
+\end{figure}
+
+\subsection{Giao thức MQTT}
+\label{subsec:giao_thuc_mqtt}
+
+\subsubsection{Khái niệm và mô hình hoạt động}
+
+MQTT (Message Queuing Telemetry Transport) là giao thức truyền thông điệp nhẹ, thường được sử dụng trong các hệ thống IoT. Giao thức hoạt động theo mô hình Publish/Subscribe thông qua máy chủ trung gian gọi là MQTT Broker.
+
+Các thành phần chính gồm:
+\begin{itemize}
+    \item \textbf{Client:} Thiết bị hoặc ứng dụng gửi và/hoặc nhận bản tin MQTT. Trong SmartPool, ESP32-S3 và ứng dụng Android đều là MQTT Client.
+    \item \textbf{Broker:} Máy chủ tiếp nhận bản tin từ Publisher và chuyển tiếp đến các Client đã đăng ký Topic tương ứng.
+    \item \textbf{Topic:} Tên kênh dùng để phân loại và định tuyến bản tin, được tổ chức theo cấu trúc phân cấp.
+\end{itemize}
+
+ESP32-S3 xuất bản dữ liệu cảm biến và trạng thái lên Broker, đồng thời đăng ký các Topic điều khiển để nhận lệnh. Ứng dụng Android đăng ký Topic giám sát và xuất bản lệnh khi người dùng thao tác.
+
+Quá trình trao đổi bản tin theo mô hình Publish/Subscribe được minh họa tại Hình~\ref{fig:mqtt-pub-sub}.
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{0.96\textwidth}{!}{%
+    \begin{tikzpicture}[
+        font=\small,
+        mqttnode/.style={draw=blue!55!black, rounded corners=3pt, thick,
+            fill=blue!5, minimum width=3.8cm, minimum height=1.25cm,
+            align=center, text width=3.5cm},
+        route/.style={-{Stealth[length=2.5mm]}, thick, draw=blue!65!black}
+    ]
+        \node[mqttnode] (esp) at (0,0) {ESP32-S3\\\textbf{MQTT Client}};
+        \node[mqttnode, fill=orange!10, draw=orange!65!black] (broker) at (6.2,0)
+            {MQTT Broker\\HiveMQ Cloud (TLS)};
+        \node[mqttnode, fill=green!7, draw=green!45!black] (app) at (12.4,0)
+            {Ứng dụng Android\\\textbf{MQTT Client}};
+
+        \draw[route] ([yshift=4mm]esp.east) --
+            node[above, align=center, text width=4.8cm]
+            {Publish telemetry, status\\và ACK cấu hình}
+            ([yshift=4mm]broker.west);
+        \draw[route] ([yshift=-4mm]broker.west) --
+            node[below, align=center, text width=4.8cm]
+            {Broker chuyển tiếp lệnh\\và cấu hình đến ESP32-S3}
+            ([yshift=-4mm]esp.east);
+        \draw[route] ([yshift=4mm]broker.east) --
+            node[above, align=center, text width=4.8cm]
+            {Chuyển telemetry, status\\và ACK đến ứng dụng}
+            ([yshift=4mm]app.west);
+        \draw[route] ([yshift=-4mm]app.west) --
+            node[below, align=center, text width=4.8cm]
+            {Publish lệnh bơm\\và cấu hình hệ thống}
+            ([yshift=-4mm]broker.east);
+
+        \node[align=center, text width=14cm] at (6.2,-2.0)
+            {Các Topic dùng tiền tố \texttt{smartpool/\allowbreak }; ví dụ:\\
+             \texttt{telemetry}, \texttt{status}, \texttt{cmd/bom\_vao},
+             \texttt{config/thresholds}, \texttt{ack}.\\
+             Telemetry định kỳ dùng QoS 0; lệnh và cấu hình quan trọng dùng QoS 1.};
+    \end{tikzpicture}}
+    \caption{Mô hình MQTT Publish/Subscribe giữa ESP32-S3, Broker và ứng dụng Android.}
+    \label{fig:mqtt-pub-sub}
+\end{figure}
+
+\subsubsection{Chất lượng dịch vụ QoS và Retained Message}
+
+MQTT cung cấp ba mức chất lượng dịch vụ QoS:
+
+\begin{table}[htbp]
+    \centering
+    \caption{Các mức QoS của MQTT}
+    \label{tab:mqtt_qos}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|p{1.4cm}|p{3cm}|X|}
+        \hline
+        \textbf{Mức QoS} & \textbf{Tên} & \textbf{Đặc điểm} \\ \hline
+        0 & At most once & Gửi tối đa một lần, không xác nhận ở tầng QoS; phù hợp dữ liệu định kỳ. \\ \hline
+        1 & At least once & Đảm bảo chuyển đến ít nhất một lần, có thể xuất hiện bản tin trùng. \\ \hline
+        2 & Exactly once & Cơ chế xác nhận nhiều bước, đảm bảo một lần ở tầng giao thức. \\ \hline
+    \end{tabularx}
+\end{table}
+
+Trong SmartPool, QoS 0 phù hợp với dữ liệu đo định kỳ; QoS 1 được sử dụng cho các bản tin quan trọng như lệnh điều khiển, trạng thái, cấu hình và xác nhận. Do QoS 1 có thể chuyển bản tin trùng, firmware xử lý lệnh theo hướng đặt trạng thái bật/tắt rõ ràng, tránh dùng lệnh đảo trạng thái.
+
+Retained Message cho phép Broker lưu bản tin cuối cùng của một Topic. Trong hệ thống, cơ chế này phù hợp với Topic trạng thái và cấu hình để ứng dụng nhận được giá trị mới nhất khi đăng ký. Ngược lại, các Topic lệnh bật/tắt máy bơm được gửi với retain=false để tránh phát lại lệnh cũ khi thiết bị kết nối lại.
+
+\subsubsection{LWT và bảo mật kết nối}
+
+Last Will and Testament (LWT) cho phép Client đăng ký trước một bản tin trạng thái ngoại tuyến. Khi ESP32-S3 mất kết nối MQTT bất thường, Broker có thể phát bản tin LWT trên Topic trạng thái với trường \texttt{online = 0}. Khi kết nối trở lại, thiết bị gửi trạng thái trực tuyến mới.
+
+TLS là cơ chế bảo vệ kết nối bằng mã hóa và xác thực chứng chỉ máy chủ. Việc sử dụng TLS phụ thuộc vào cấu hình MQTT Broker. Khi Broker yêu cầu TLS, ESP32-S3 cần sử dụng chứng chỉ CA phù hợp và đồng bộ thời gian hệ thống trước khi xác thực chứng chỉ nếu cần.
+
+\subsubsection{Các Topic MQTT trong SmartPool}
+
+Các Topic được đặt với tiền tố \texttt{smartpool/\allowbreak } và chia theo nhóm chức năng. Một số Topic chính được trình bày trong Bảng~\ref{tab:smartpool_mqtt_topics}.
+
+\begin{table}[H]
+\centering
+\caption{Các Topic MQTT chính của hệ thống SmartPool}
+\label{tab:smartpool_mqtt_topics}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{4.8cm}|>{\centering\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Topic} & \textbf{Chiều truyền} & \textbf{Nội dung} \\
+\hline
+\texttt{smartpool/\allowbreak telemetry} & ESP32 $\rightarrow$ App & Nhiệt độ và thông tin mực nước. \\ \hline
+\texttt{smartpool/\allowbreak status} & ESP32 $\rightarrow$ App & Trạng thái online và trạng thái điều khiển hai máy bơm. \\ \hline
+\texttt{smartpool/\allowbreak cmd/\allowbreak bom\_vao} & App $\rightarrow$ ESP32 & Lệnh bật/tắt bơm cấp nước. \\ \hline
+\texttt{smartpool/\allowbreak cmd/\allowbreak bom\_ra} & App $\rightarrow$ ESP32 & Lệnh bật/tắt bơm đưa nước đi xử lý. \\ \hline
+\texttt{smartpool/\allowbreak config/\allowbreak thresholds} & App $\rightarrow$ ESP32 & Cấu hình ngưỡng nhiệt độ và mực nước. \\ \hline
+\texttt{smartpool/\allowbreak config/\allowbreak wifi} & App $\rightarrow$ ESP32 & Cấu hình Wi-Fi. \\ \hline
+\texttt{smartpool/\allowbreak config/\allowbreak device} & App $\rightarrow$ ESP32 & Cấu hình thiết bị. \\ \hline
+\texttt{smartpool/\allowbreak config/\allowbreak http} & App $\rightarrow$ ESP32 & URL API và tham số HTTP. \\ \hline
+\texttt{smartpool/\allowbreak config} & App $\rightarrow$ ESP32 & Gói cấu hình tổng hợp. \\ \hline
+\texttt{smartpool/\allowbreak cmd/\allowbreak wifi\_scan} & App $\rightarrow$ ESP32 & Yêu cầu quét mạng Wi-Fi. \\ \hline
+\texttt{smartpool/\allowbreak wifi/\allowbreak scan\_result} & ESP32 $\rightarrow$ App & Kết quả quét mạng Wi-Fi. \\ \hline
+\texttt{smartpool/\allowbreak ack} & ESP32 $\rightarrow$ App & Xác nhận xử lý cấu hình hoặc yêu cầu. \\ \hline
+\end{tabularx}
+\end{table}
+
+Cấu trúc Topic thống nhất giúp firmware và ứng dụng Android xác định đúng loại thông tin cần gửi hoặc nhận. MQTT phù hợp với việc cập nhật dữ liệu và trạng thái nhanh, trong khi HTTP được sử dụng để trao đổi dữ liệu với API và cơ sở dữ liệu.
+
+\subsection{HTTP, REST API và định dạng JSON}
+\label{subsec:http_rest_json}
+
+\subsubsection{Giao thức HTTP và mô hình REST API}
+
+HTTP (Hypertext Transfer Protocol) là giao thức trao đổi dữ liệu theo mô hình yêu cầu và phản hồi (Request/Response) giữa Client và Server. Trong SmartPool, ESP32-S3 và ứng dụng Android gửi yêu cầu đến máy chủ XAMPP thông qua API PHP.
+
+REST là phong cách kiến trúc thường được sử dụng để thiết kế dịch vụ web. Trong phạm vi đề tài, hai phương thức HTTP được sử dụng chủ yếu là:
+\begin{itemize}
+    \item \textbf{GET:} Yêu cầu máy chủ cung cấp trạng thái hiện tại, lệnh điều khiển hoặc dữ liệu lịch sử.
+    \item \textbf{POST:} Gửi dữ liệu cảm biến hoặc yêu cầu điều khiển đến API để máy chủ xử lý.
+\end{itemize}
+
+\subsubsection{Định dạng dữ liệu JSON}
+
+JSON (JavaScript Object Notation) là định dạng trao đổi dữ liệu dạng văn bản theo cấu trúc khóa -- giá trị. JSON hỗ trợ các kiểu dữ liệu như chuỗi, số, giá trị logic, mảng và đối tượng lồng nhau. Định dạng này được hỗ trợ trên ESP32-S3 thông qua thư viện cJSON, trên PHP và trên Android.
+
+Một bản tin JSON minh họa có thể chứa nhiệt độ, trạng thái mực nước và trạng thái hai máy bơm. Khi triển khai, tên trường và kiểu dữ liệu phải được thống nhất giữa firmware, API và ứng dụng để tránh sai lệch khi phân tích.
+
+\subsubsection{Ứng dụng HTTP trong SmartPool}
+
+ESP32-S3 sử dụng HTTP POST để gửi mẫu đo đến API PHP. Máy chủ kiểm tra dữ liệu, lưu mẫu đo và cập nhật trạng thái mới nhất trong MySQL. Ứng dụng Android sử dụng HTTP GET để truy xuất thông tin từ API. Trong cấu hình hiện tại, màn hình chính thực hiện lấy trạng thái theo chu kỳ khoảng 3 giây khi đang hiển thị.
+
+Đối với điều khiển bằng HTTP, ứng dụng gửi yêu cầu đến API để lưu lệnh vào bảng \texttt{pool\_commands}. ESP32-S3 truy vấn API để kiểm tra lệnh mới và thực hiện điều khiển relay tương ứng. Trường \texttt{revision} được dùng để phân biệt lệnh mới với lệnh đã xử lý.
+
+Hình~\ref{fig:http-data-flow} mô tả luồng trao đổi dữ liệu HTTP giữa các thành phần của hệ thống.
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{0.96\textwidth}{!}{%
+    \begin{tikzpicture}[
+        font=\small,
+        httpnode/.style={draw=teal!55!black, rounded corners=3pt, thick,
+            fill=teal!5, minimum width=3.7cm, minimum height=1.35cm,
+            align=center, text width=3.4cm},
+        httproute/.style={-{Stealth[length=2.5mm]}, thick, draw=teal!65!black}
+    ]
+        \node[httpnode] (esp) at (0,2.0) {ESP32-S3\\Đọc cảm biến, điều khiển relay};
+        \node[httpnode, fill=green!7, draw=green!45!black] (app) at (0,-1.0)
+            {Ứng dụng Android\\Giám sát, lịch sử, điều khiển};
+        \node[httpnode, fill=orange!10, draw=orange!65!black] (api) at (6.4,0.5)
+            {Apache + API PHP\\\texttt{pool\_api.php}};
+        \node[httpnode, fill=violet!7, draw=violet!50!black] (db) at (12.8,0.5)
+            {MySQL\\\texttt{pool\_db}};
+
+        \draw[httproute] (esp.east) to[bend left=12]
+            node[above, sloped, align=center]
+            {POST mẫu đo; GET lệnh\\\texttt{commands=1} nếu dùng HTTP control}
+            (api.north west);
+        \draw[httproute] (api.south west) to[bend left=12]
+            node[below, sloped, align=center]
+            {JSON trạng thái\\hoặc lệnh và revision}
+            (esp.south east);
+
+        \draw[httproute] (app.north east) to[bend left=12]
+            node[above, sloped, align=center]
+            {GET trạng thái/lịch sử;\\POST lệnh hoặc đăng nhập}
+            (api.south west);
+        \draw[httproute] (api.south west) to[bend left=12]
+            node[below, sloped, align=center]
+            {Phản hồi JSON}
+            (app.north east);
+
+        \draw[httproute] ([yshift=4mm]api.east) --
+            node[above, align=center] {INSERT lịch sử;\\UPDATE trạng thái}
+            ([yshift=4mm]db.west);
+        \draw[httproute] ([yshift=-4mm]db.west) --
+            node[below, align=center] {SELECT trạng thái,\\lịch sử và lệnh}
+            ([yshift=-4mm]api.east);
+
+        \node[align=center, text width=13cm] at (6.4,-2.25)
+            {API kiểm tra dữ liệu JSON và \texttt{sample\_id}; lịch sử được ghi vào
+             \texttt{pool\_history}, trạng thái hiện tại lưu ở \texttt{pool\_status},
+             lệnh HTTP lưu ở \texttt{pool\_commands}.};
+    \end{tikzpicture}}
+    \caption{Mô hình trao đổi HTTP giữa ESP32-S3, API PHP, MySQL và ứng dụng Android.}
+    \label{fig:http-data-flow}
+\end{figure}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Vai trò của HTTP và MQTT trong SmartPool}
+    \label{tab:mqtt_http_comparison}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|p{3cm}|X|X|}
+        \hline
+        \textbf{Tiêu chí} & \textbf{MQTT} & \textbf{HTTP} \\ \hline
+        Mô hình & Publish/Subscribe qua Broker. & Request/Response giữa Client và Server. \\ \hline
+        Cập nhật & Broker chuyển tiếp bản tin đến Subscriber. & Client gửi yêu cầu để lấy dữ liệu. \\ \hline
+        Ứng dụng & Dữ liệu cảm biến, trạng thái và lệnh điều khiển. & Gửi dữ liệu đến API, truy xuất trạng thái và lịch sử. \\ \hline
+    \end{tabularx}
+\end{table}
+
+Việc kết hợp hai giao thức giúp hệ thống vừa trao đổi thông điệp giữa ESP32-S3 và Android, vừa lưu trữ và truy xuất dữ liệu thông qua máy chủ.
+
+\subsection{Lập trình ứng dụng Android}
+\label{subsec:lap_trinh_android}
+
+\subsubsection{Tổng quan và cấu trúc ứng dụng}
+
+Ứng dụng SmartPool được phát triển trên nền tảng Android bằng ngôn ngữ Java. Ứng dụng đóng vai trò giao diện giám sát và điều khiển, cho phép người dùng xem nhiệt độ, mực nước, trạng thái kết nối và trạng thái hai máy bơm; đồng thời gửi lệnh bật/tắt thiết bị và thay đổi thông số cấu hình.
+
+Các màn hình chính được tổ chức thành những Activity:
+\begin{itemize}
+    \item \textbf{SplashActivity:} Hiển thị màn hình khởi động và chuyển sang màn hình chính.
+    \item \textbf{MainActivity:} Hiển thị dữ liệu giám sát và cung cấp chức năng điều khiển hai máy bơm.
+    \item \textbf{SettingsActivity:} Quản lý các tham số như ngưỡng cảnh báo, thông tin kết nối và địa chỉ API.
+\end{itemize}
+
+Giao diện chính của ứng dụng SmartPool được minh họa tại Hình~\ref{fig:android-app}.
+
+\SmartPoolFigure{fig:android-app}{images/android_app_screenshot.jpg}{0.52}{Giao diện ứng dụng Android SmartPool dùng để giám sát nhiệt độ, mực nước và điều khiển hai máy bơm.}
+
+Activity có vòng đời được quản lý bởi Android thông qua các callback như \texttt{onCreate()}, \texttt{onResume()}, \texttt{onPause()} và \texttt{onDestroy()}. Các tác vụ chỉ phục vụ giao diện có thể tạm dừng khi màn hình không còn hiển thị; việc quản lý MQTT nền được giao cho dịch vụ riêng.
+
+\subsubsection{Xử lý tác vụ và giám sát nền}
+
+Handler và Looper hỗ trợ lập lịch tác vụ, quản lý thời gian chờ và chuyển kết quả từ luồng nền về luồng giao diện. Các yêu cầu mạng cần được xử lý ngoài Main Thread để tránh làm ứng dụng bị treo khi máy chủ phản hồi chậm.
+
+Trong SmartPool, \texttt{PoolMonitorService} là Foreground Service hỗ trợ duy trì kết nối MQTT và tiếp nhận dữ liệu khi ứng dụng không còn ở màn hình chính. Dịch vụ có thể kiểm tra ngưỡng cảnh báo và tạo thông báo cho người dùng.
+
+Foreground Service không bảo đảm hoạt động trong mọi tình huống. Khi người dùng buộc dừng ứng dụng hoặc hệ điều hành chấm dứt tiến trình, tác vụ nền có thể dừng. Trên Android 13 trở lên, ứng dụng cần đáp ứng yêu cầu quyền thông báo \texttt{POST\_NOTIFICATIONS} theo cấu hình hệ thống.
+
+\subsubsection{Lưu cấu hình và thư viện sử dụng}
+
+Ứng dụng sử dụng SharedPreferences thông qua lớp \texttt{AppConfig} để lưu các cấu hình có dung lượng nhỏ như ngưỡng nhiệt độ, ngưỡng mực nước, chế độ giao tiếp và thông tin thiết lập. Dữ liệu nhạy cảm như mật khẩu cần được bảo vệ bằng cơ chế phù hợp, không nên xem SharedPreferences thông thường là giải pháp bảo mật hoàn chỉnh.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Các thư viện chính của ứng dụng Android}
+    \label{tab:android_libraries}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|p{4cm}|X|}
+        \hline
+        \textbf{Thư viện/thành phần} & \textbf{Vai trò} \\ \hline
+        Eclipse Paho MQTT Client 1.2.5 & Kết nối Broker, đăng ký Topic, gửi và nhận bản tin MQTT. \\ \hline
+        Volley 1.2.1 & Gửi yêu cầu HTTP GET/POST đến API PHP. \\ \hline
+        AndroidX & Cung cấp các thành phần hỗ trợ phát triển ứng dụng Android. \\ \hline
+        Material Components & Hỗ trợ xây dựng giao diện người dùng. \\ \hline
+        SharedPreferences & Lưu cấu hình ứng dụng. \\ \hline
+    \end{tabularx}
+\end{table}
+
+Một số thông số cấu hình dự án được tổng hợp trong Bảng~\ref{tab:android_build_config}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Cấu hình môi trường phát triển ứng dụng SmartPool}
+    \label{tab:android_build_config}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|p{4cm}|X|}
+        \hline
+        \textbf{Thông số} & \textbf{Giá trị} \\ \hline
+        Ngôn ngữ & Java 11 \\ \hline
+        Hệ thống build & Gradle Kotlin DSL \\ \hline
+        minSdk & 24 \\ \hline
+        compileSdk & 37 \\ \hline
+        targetSdk & 37 \\ \hline
+        MQTT & Eclipse Paho MQTT Client 1.2.5 \\ \hline
+        HTTP & Volley 1.2.1 \\ \hline
+    \end{tabularx}
+\end{table}
+
+Khi người dùng gửi lệnh điều khiển qua MQTT, ứng dụng chờ trạng thái phản hồi từ ESP32-S3 trong tối đa 7 giây. Nếu nhận được trạng thái phù hợp, giao diện cập nhật theo thiết bị; nếu hết thời gian mà chưa có phản hồi phù hợp, ứng dụng thông báo thao tác chưa được xác nhận. Trạng thái phản hồi là trạng thái relay do firmware báo cáo, không phải xác nhận trực tiếp rằng động cơ máy bơm đã quay hoặc nước đã lưu thông.
+
+\subsection{Máy chủ XAMPP, PHP và MySQL}
+\label{subsec:xampp_php_mysql}
+
+\subsubsection{Vai trò của XAMPP}
+
+XAMPP cung cấp môi trường máy chủ cục bộ gồm Apache, PHP và hệ quản trị cơ sở dữ liệu MySQL hoặc MariaDB tùy phiên bản. Trong SmartPool, Apache tiếp nhận yêu cầu HTTP, PHP xử lý dữ liệu và MySQL lưu thông tin phục vụ giám sát, điều khiển.
+
+API được xây dựng trong tệp \texttt{pool\_api.php}. ESP32-S3 gửi dữ liệu đến API bằng HTTP POST; ứng dụng Android sử dụng HTTP GET để đọc trạng thái và dữ liệu lịch sử, đồng thời có thể POST lệnh điều khiển trong chế độ HTTP.
+
+\subsubsection{Cơ sở dữ liệu MySQL}
+
+Cơ sở dữ liệu của hệ thống có tên \texttt{pool\_db}, gồm ba bảng chính:
+
+\begin{itemize}
+    \item \textbf{\texttt{pool\_status}:} Lưu trạng thái mới nhất, gồm nhiệt độ, mực nước và trạng thái điều khiển hai máy bơm.
+    \item \textbf{\texttt{pool\_history}:} Lưu các mẫu đo theo thời gian. Trường \texttt{sample\_id} giúp nhận diện từng mẫu và hạn chế ghi trùng.
+    \item \textbf{\texttt{pool\_commands}:} Lưu lệnh điều khiển qua HTTP. Trường \texttt{revision} giúp ESP32-S3 nhận biết lệnh mới.
+\end{itemize}
+
+Cấu trúc cơ sở dữ liệu có thể được minh họa bằng ảnh chụp màn hình phpMyAdmin tại Hình~\ref{fig:mysql-database}.
+
+\SmartPoolFigure{fig:mysql-database}{images/mysql_tables.png}{0.76}{Cấu trúc các bảng dữ liệu chính của cơ sở dữ liệu pool\_db trong MySQL/phpMyAdmin.}
+
+\subsubsection{Một số nguyên tắc xử lý dữ liệu}
+
+API cần kiểm tra phương thức HTTP, định dạng JSON, kiểu dữ liệu và miền giá trị trước khi ghi vào cơ sở dữ liệu. Prepared Statement được sử dụng để truyền giá trị tham số vào câu lệnh SQL, giúp hạn chế nguy cơ SQL Injection. Các tên trường được phép cập nhật cần kiểm tra bằng danh sách cho phép (Whitelist).
+
+Khi một mẫu đo cần được ghi vào lịch sử và cập nhật trạng thái hiện tại, Transaction giúp các thao tác được thực hiện nhất quán. Trường \texttt{sample\_id} được đặt làm khóa chính hoặc khóa duy nhất; kết hợp với \texttt{INSERT IGNORE}, cơ sở dữ liệu có thể bỏ qua mẫu đã được lưu trước đó khi ESP32-S3 gửi lại dữ liệu.
+
+Nhờ kết hợp Apache, PHP và MySQL, hệ thống có thể lưu trữ dữ liệu tập trung, hỗ trợ truy xuất trạng thái và lịch sử, đồng thời cung cấp kênh điều khiển HTTP bên cạnh MQTT.
+
+\subsection{Cơ chế an toàn và chịu lỗi trong hệ thống SmartPool}
+\label{subsec:an_toan_chiu_loi}
+
+\subsubsection{Cơ chế Fail-safe}
+
+Fail-safe là nguyên tắc đưa hệ thống về trạng thái an toàn khi phát hiện lỗi hoặc điều kiện vận hành không còn phù hợp. Trong SmartPool, firmware đưa các relay về trạng thái tắt theo chính sách an toàn đã cấu hình, chẳng hạn khi khởi động lại hoặc mất kết nối điều khiển từ xa. Cơ chế này giúp hạn chế việc máy bơm tiếp tục chạy khi thiết bị không còn khả năng nhận lệnh hoặc giám sát.
+
+Việc điều khiển GPIO và relay bằng phần mềm không thay thế các biện pháp bảo vệ điện. Mô hình vẫn cần nguồn phù hợp, dây dẫn đúng dòng tải và các biện pháp bảo vệ quá dòng, ngắn mạch.
+
+\subsubsection{Lưu trữ và gửi bù dữ liệu}
+
+Khi mạng hoặc máy chủ tạm thời không khả dụng, ESP32-S3 có thể lưu các mẫu đo chưa gửi thành công vào hàng đợi NVS theo cơ chế Store-and-Forward. Hàng đợi được thiết kế lưu tối đa 128 mẫu; mỗi mẫu có mã \texttt{sample\_id}. Khi kết nối được khôi phục, firmware lần lượt gửi lại các mẫu này. Máy chủ sử dụng mã định danh để hạn chế ghi trùng dữ liệu.
+
+\subsubsection{Khóa liên động giữa hai máy bơm}
+
+Khóa liên động (Interlock) là cơ chế ngăn hai máy bơm hoạt động đồng thời khi tùy chọn này được kích hoạt. Nếu một bơm đang chạy, firmware kiểm tra và từ chối lệnh bật bơm còn lại cho đến khi bơm đang hoạt động được tắt. Việc kiểm tra được thực hiện tại ESP32-S3 để không phụ thuộc hoàn toàn vào giao diện ứng dụng.
+
+\subsubsection{Xác nhận lệnh và kiểm tra dữ liệu}
+
+Sau khi ứng dụng gửi lệnh, ESP32-S3 kiểm tra nội dung và điều kiện vận hành trước khi điều khiển relay. Thiết bị gửi trạng thái phản hồi lên Topic \texttt{smartpool/status}. Ứng dụng đối chiếu trạng thái nhận được với trạng thái mong muốn trong thời gian chờ tối đa 7 giây.
+
+Firmware và API cũng kiểm tra kích thước bản tin, cấu trúc JSON, trường dữ liệu, kiểu dữ liệu và miền giá trị. Các cấu hình hoặc lệnh cũ được kiểm soát bằng thông tin thời gian đối với cấu hình MQTT và trường \texttt{revision} đối với lệnh HTTP.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Tổng hợp các cơ chế an toàn trong SmartPool}
+    \label{tab:smartpool_safety}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|p{3.2cm}|X|}
+        \hline
+        \textbf{Cơ chế} & \textbf{Mục đích} \\ \hline
+        Fail-safe & Đưa relay về trạng thái tắt khi xảy ra tình huống lỗi theo chính sách firmware. \\ \hline
+        Store-and-Forward & Lưu tối đa 128 mẫu trong NVS và gửi bù khi kết nối được khôi phục. \\ \hline
+        Interlock & Hạn chế hai máy bơm hoạt động đồng thời khi được bật cấu hình. \\ \hline
+        Xác nhận hai chiều & Đối chiếu lệnh với trạng thái phản hồi trong thời gian chờ 7 giây. \\ \hline
+        Kiểm tra dữ liệu & Ngăn dữ liệu sai định dạng hoặc ngoài miền hợp lệ được xử lý. \\ \hline
+        Chống lệnh cũ & Dùng timestamp và revision để kiểm soát thứ tự cập nhật. \\ \hline
+    \end{tabularx}
+\end{table}
+
+Nhìn chung, các cơ chế trên giúp hệ thống SmartPool vận hành có kiểm soát hơn khi xảy ra lỗi cảm biến, gián đoạn kết nối hoặc lệnh điều khiển không hợp lệ. Đây là cơ sở để nâng cao độ tin cậy của mô hình trong quá trình thử nghiệm.
+
+% ==================================================
+% KẾT THÚC CHƯƠNG 2
+% ==================================================

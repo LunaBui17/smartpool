@@ -1,0 +1,151 @@
+Chương này xác định các tiêu chí đánh giá và tổng hợp những chức năng có thể đối chiếu trực tiếp với mã nguồn của hệ thống SmartPool. Các thông số cấu hình dưới đây mô tả cấu hình trong repository; chúng không thay thế biên bản đo trên phần cứng. Workspace hiện không lưu kết quả đo thực tế về sai số cảm biến, độ trễ điều khiển hay thời gian vận hành liên tục, vì vậy báo cáo không đưa ra các số liệu định lượng này.
+
+% ---------------------------------------------------------
+\subsection{Môi trường và phạm vi đánh giá}
+% ---------------------------------------------------------
+
+Mô hình được thiết kế với ESP32-S3, cảm biến nhiệt độ DS18B20, cảm biến mực nước analog, hai relay và hai máy bơm. Firmware sử dụng ESP-IDF 5.5.6; cấu hình hiện có lấy mẫu mỗi 60 giây khi bơm dừng và mỗi 5 giây khi có bơm hoạt động. ESP32-S3 kết nối Wi-Fi, gửi telemetry qua HTTP đến API PHP/MySQL và trao đổi trạng thái, lệnh điều khiển qua MQTT/TLS. Giao diện web được phục vụ trực tiếp từ ESP32-S3.
+
+Ứng dụng Android viết bằng Java, hỗ trợ từ Android API 24 theo cấu hình dự án. Chức năng lịch sử lấy tối đa 100 mẫu từ API để vẽ biểu đồ nhiệt độ và mực nước. Máy chủ thử nghiệm được thiết kế để chạy Apache, PHP và MySQL trong XAMPP. Các địa chỉ mạng, broker, tài khoản và ngưỡng cảm biến cần được cấu hình theo môi trường triển khai cụ thể.
+
+Phạm vi đánh giá tập trung vào luồng dữ liệu, điều khiển, xử lý mất kết nối và khả năng sử dụng các giao diện. Độ chính xác vật lý của cảm biến và hiệu năng trên mạng thực cần được đo riêng bằng thiết bị tham chiếu và ghi lại trong quá trình nghiệm thu.
+
+% ---------------------------------------------------------
+\subsection{Kịch bản kiểm thử và tiêu chí}
+% ---------------------------------------------------------
+
+Bảng~\ref{tab:test_scenarios} liệt kê các kịch bản có thể thực hiện khi tích hợp. Cột căn cứ chỉ ra vị trí triển khai chức năng để người kiểm thử đối chiếu; trạng thái thành công cần được ghi nhận sau khi chạy trên thiết bị và máy chủ thực tế.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Kịch bản kiểm thử chức năng SmartPool}
+    \label{tab:test_scenarios}
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{0.9cm}|>{\raggedright\arraybackslash}p{3.1cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{3cm}|}
+        \hline
+        \textbf{STT} & \textbf{Kịch bản} & \textbf{Tiêu chí cần quan sát} & \textbf{Căn cứ triển khai} \\
+        \hline
+        1 & Đọc cảm biến & Nhiệt độ hợp lệ được hiển thị; tín hiệu ADC được phân loại theo ngưỡng đã cấu hình. Khi cảm biến lỗi, hệ thống không tạo mẫu hợp lệ mới từ giá trị lỗi. & \texttt{main.c}, \texttt{water\_level.c} \\
+        \hline
+        2 & Gửi và lưu telemetry & API cập nhật trạng thái, lưu mẫu có \texttt{sample\_id}; gửi lại cùng mã không tạo bản ghi lịch sử trùng. & Firmware và API PHP \\
+        \hline
+        3 & Mất rồi khôi phục HTTP & Khi API không truy cập được, mẫu chờ trong hàng đợi; sau khi kết nối phục hồi, các mẫu được gửi bù và số lượng chờ giảm. & Hàng đợi NVS và mô-đun mạng \\
+        \hline
+        4 & Điều khiển hai relay & Lệnh hợp lệ cập nhật trạng thái relay; khi khóa liên động bật, không cho hai bơm cùng chạy. Lệnh bật retained bị từ chối. & Bộ điều khiển relay và MQTT \\
+        \hline
+        5 & Điều khiển tự động & Mỗi bơm áp dụng điều kiện bật/tắt theo cảm biến đã chọn; giới hạn thời gian dừng bơm và lỗi cảm biến được quan sát theo cấu hình. & Firmware và màn hình cài đặt Android \\
+        \hline
+        6 & Web cục bộ & Từ điện thoại cùng mạng AP/LAN, đọc trạng thái, điều khiển cục bộ, quét Wi-Fi và lưu URL HTTP/MQTT; giao diện thể hiện trạng thái dịch vụ và hàng đợi. & Máy chủ web và trang nhúng ESP32-S3 \\
+        \hline
+        7 & Ứng dụng Android & Kiểm tra đăng nhập, hiển thị cảm biến, lịch sử biểu đồ, cảnh báo nền và phản hồi điều khiển; khi không nhận trạng thái xác nhận trong thời hạn, giao diện báo chưa xác nhận. & Các màn hình và dịch vụ nền \\
+        \hline
+        8 & API và tài khoản & API từ chối JSON sai, lệnh bật đồng thời hai bơm khi interlock bật, hoặc thao tác admin không có phiên/quyền phù hợp. & \texttt{pool\_api.php}, \texttt{pool\_db.sql} \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+Trong repository có các chương trình kiểm tra giao diện dashboard, khóa điều khiển MQTT, cấu hình tính năng và một số chức năng firmware tại thư mục \texttt{esp-firmware/tests}. Các chương trình này hỗ trợ kiểm tra phần mềm nhưng không chứng minh cảm biến, relay và máy bơm đã được đo kiểm ngoài thực tế. Khi hoàn thành kiểm thử, cần bổ sung phiên bản firmware/app, cấu hình ngưỡng, thời điểm thử, số lần lặp và kết quả đạt/không đạt cho từng kịch bản.
+
+% ---------------------------------------------------------
+\subsection{Kết quả quan sát qua ảnh chụp}
+% ---------------------------------------------------------
+
+Các ảnh do người thực hiện cung cấp ghi lại giao diện Android, dashboard web và bảng lịch sử MySQL trong quá trình vận hành. Đây là bằng chứng định tính cho thấy các màn hình và dữ liệu được hiển thị tại thời điểm chụp; các ảnh không thay thế phép đo chuẩn để xác định sai số cảm biến.
+
+Trên màn hình Android, nhiệt độ hiển thị là 26,2$^\circ$C; mực nước là 10,0 cm trong khi ngưỡng cảnh báo được đặt từ 11 đến 14 cm. Hai máy bơm đang tắt và khóa liên động đang bật. Phần trạng thái kết nối cho biết MQTT và HTTP API hoạt động; địa chỉ ESP32-S3 trong LAN được hiển thị cùng nút mở web cục bộ (Hình~\ref{fig:android_status_evidence}).
+
+Ảnh tổng thể mô hình demo cho thấy hộp mạch điện tử điều khiển được nối với các ống dẫn và các vật chứa nước dùng để mô phỏng quá trình vận hành của hệ thống (Hình~\ref{fig:smartpool_demo_product}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.62\textwidth,height=0.58\textheight,keepaspectratio]{images/sanphamdemo.jpg}
+    \caption{Mô hình sản phẩm SmartPool trong quá trình demo}
+    \label{fig:smartpool_demo_product}
+\end{figure}
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[t]{0.42\textwidth}
+        \centering
+        \includegraphics[width=\linewidth,height=0.40\textheight,keepaspectratio]{images/app_status.jpg}
+        \caption{Màn hình giám sát, trạng thái bơm và kết nối.}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.42\textwidth}
+        \centering
+        \includegraphics[width=\linewidth,height=0.40\textheight,keepaspectratio]{images/app_notifications.jpg}
+        \caption{Thông báo khi mực nước thấp và khi trở lại khoảng an toàn.}
+    \end{subfigure}
+    \caption{Ứng dụng Android hiển thị trạng thái cảm biến và cảnh báo.}
+    \label{fig:android_status_evidence}
+\end{figure}
+
+Ảnh cài đặt ghi nhận ngưỡng nhiệt độ 20--35$^\circ$C, ngưỡng mực nước 11--14 cm và dải hiệu chuẩn 10--15 cm. Ảnh tự động hóa thể hiện cấu hình riêng cho bơm cấp nước, cho phép chọn điều kiện bật/tắt từ mực nước hoặc nhiệt độ và quy định thời gian chạy tối đa (Hình~\ref{fig:android_settings_evidence}).
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[t]{0.42\textwidth}
+        \centering
+        \includegraphics[width=\linewidth,height=0.40\textheight,keepaspectratio]{images/app_settings.jpg}
+        \caption{Ngưỡng cảnh báo và hiệu chuẩn mực nước.}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.42\textwidth}
+        \centering
+        \includegraphics[width=\linewidth,height=0.40\textheight,keepaspectratio]{images/app_automation.jpg}
+        \caption{Thiết lập quy tắc tự động cho bơm.}
+    \end{subfigure}
+    \caption{Các màn hình cấu hình của ứng dụng Android.}
+    \label{fig:android_settings_evidence}
+\end{figure}
+
+Ảnh đăng nhập cho thấy ứng dụng nhận URL API do người dùng cấu hình và có tùy chọn ghi nhớ phiên. Ảnh quản lý tài khoản thể hiện chức năng tạo tài khoản guest và xem danh sách guest trong phần cài đặt (Hình~\ref{fig:android_accounts_evidence}).
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[t]{0.42\textwidth}
+        \centering
+        \includegraphics[width=\linewidth,height=0.40\textheight,keepaspectratio]{images/app_login.jpg}
+        \caption{Màn hình đăng nhập và địa chỉ API.}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.42\textwidth}
+        \centering
+        \includegraphics[width=\linewidth,height=0.40\textheight,keepaspectratio]{images/app_guest.jpg}
+        \caption{Màn hình tạo và quản lý tài khoản guest.}
+    \end{subfigure}
+    \caption{Đăng nhập ứng dụng và quản lý người dùng.}
+    \label{fig:android_accounts_evidence}
+\end{figure}
+
+Dashboard web được mở tại địa chỉ LAN của ESP32-S3 và hiển thị thiết bị đang kết nối, nhiệt độ 26,1$^\circ$C, trạng thái mực nước thấp cùng tín hiệu ADC tại thời điểm chụp. Điều này minh họa khả năng truy cập giao diện cục bộ trên trình duyệt và theo dõi cảm biến mà không cần mở ứng dụng Android (Hình~\ref{fig:web_dashboard_evidence}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.96\textwidth]{images/embedded_web_dashboard.png}
+    \caption{Dashboard web cục bộ của ESP32-S3 hiển thị trạng thái cảm biến.}
+    \label{fig:web_dashboard_evidence}
+\end{figure}
+
+Ảnh phpMyAdmin cho thấy bảng \texttt{pool\_history} lưu mã mẫu, nhiệt độ, trạng thái mực nước, ADC thô và thời điểm nhận. Các dòng đang hiển thị có nhiệt độ khoảng 26,25--26,31$^\circ$C; giá trị ADC thay đổi theo mẫu. Ảnh xác nhận cấu trúc và dữ liệu lịch sử đã được ghi vào cơ sở dữ liệu tại thời điểm chụp, nhưng chưa đủ để kết luận độ chính xác của phép đo (Hình~\ref{fig:database_history_evidence}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.96\textwidth]{images/pool_history_phpmyadmin.png}
+    \caption{Bảng lịch sử cảm biến \texttt{pool\_history} trên phpMyAdmin.}
+    \label{fig:database_history_evidence}
+\end{figure}
+
+Các ảnh được chụp ở những thời điểm khác nhau nên giá trị nhiệt độ và ADC không hoàn toàn trùng nhau. Ở ảnh Android, mực nước 10,0 cm thấp hơn ngưỡng 11 cm; ảnh thông báo ghi nhận tín hiệu 532 ADC thấp hơn ngưỡng tối thiểu 819 ADC. Hai trường hợp cùng thể hiện cảnh báo mực nước thấp theo cấu hình tại thời điểm chụp.
+
+% ---------------------------------------------------------
+\subsection{Đánh giá chức năng và giới hạn}
+% ---------------------------------------------------------
+
+Qua đối chiếu cấu trúc mã nguồn, hệ thống đã có đủ các khối chức năng chính cho mô hình: firmware đọc cảm biến và điều khiển relay; API nhận dữ liệu và lưu lịch sử; ứng dụng Android giám sát, điều khiển và xem biểu đồ; trang web nhúng hỗ trợ vận hành cục bộ. Các cơ chế hàng đợi NVS, mã mẫu chống ghi trùng, khóa liên động và kiểm tra trạng thái trước khi điều khiển được triển khai ở các lớp tương ứng.
+
+Kết quả điều khiển được ứng dụng xác nhận là trạng thái logic do ESP32-S3 báo lại. Trạng thái này chưa xác nhận trực tiếp động cơ bơm đang quay hoặc nước đang lưu thông; cần bổ sung cảm biến dòng điện hoặc công tắc dòng chảy nếu cần giám sát xác nhận phần cứng. Mực nước trong ứng dụng Android được nhập theo cm và ánh xạ sang ADC theo cấu hình hiệu chuẩn, trong khi trang web cục bộ hiển thị giá trị ADC thô. Vì vậy cần hiệu chuẩn cảm biến tại bể và thống nhất cách trình bày giữa hai giao diện trước khi triển khai sử dụng.
+
+API hiện có token phiên cho đăng nhập và quản lý tài khoản, nhưng các đường nhận telemetry và điều khiển thiết bị chưa yêu cầu xác thực. Hệ thống cũng chưa có số liệu thực nghiệm về sai số DS18B20 so với nhiệt kế chuẩn, quan hệ giữa ADC và chiều cao nước, độ trễ MQTT/HTTP hoặc độ ổn định khi chạy dài ngày. Đây là các nội dung cần đo và ghi nhận trước khi kết luận định lượng về độ chính xác và độ tin cậy của mô hình.
+
+Nhìn chung, thiết kế phần mềm đáp ứng các chức năng giám sát, điều khiển và lưu lịch sử ở quy mô mô hình. Đánh giá hiệu năng và độ an toàn khi kết nối máy bơm thật cần được thực hiện có kiểm soát, bắt đầu bằng kiểm tra relay không tải, sau đó mới thử với tải phù hợp và ghi nhận kết quả đo.

@@ -1,0 +1,67 @@
+\lstset{
+    basicstyle=\ttfamily\small,
+    frame=single,
+    xleftmargin=6pt,
+    xrightmargin=6pt
+}
+
+\section*{PHỤ LỤC}
+
+% ==================================================
+% PHỤ LỤC A
+% ==================================================
+\subsection*{Phụ lục A. Trình tự dựng và chạy hệ thống}
+
+\begin{enumerate}[label=\arabic*., leftmargin=2em, itemsep=5pt, topsep=6pt]
+    \item Cài XAMPP, bật Apache và MySQL; chép \texttt{pool\_api.php} vào \texttt{htdocs}; nhập \texttt{pool\_db.sql} bằng phpMyAdmin (tạo ba bảng và hai bản ghi \texttt{id = 1}).
+    \item Tạo cụm HiveMQ Cloud, tạo tài khoản MQTT; điền vào \texttt{mqtt\_credentials.h} (firmware) và \texttt{mqtt.properties} (app).
+    \item Nạp firmware bằng ESP-IDF 5.5.6: \texttt{idf.py set-target esp32s3}, \texttt{idf.py menuconfig} (kiểm tra chân GPIO, mức kích relay, \texttt{POOL\_API\_URL}), \texttt{idf.py build flash monitor}.
+    \item Kết nối điện thoại vào Wi-Fi \texttt{SmartPool-Setup}, mở \texttt{192.168.4.1}, chọn Wi-Fi nhà.
+    \item Mở dự án \texttt{android-app} bằng Android Studio, build và cài APK; vào Cài đặt kiểm tra URL API và ngưỡng.
+\end{enumerate}
+
+\vspace{0.3cm}
+
+% ==================================================
+% PHỤ LỤC B
+% ==================================================
+\subsection*{Phụ lục B. Cấu trúc thư mục dự án}
+
+\begin{lstlisting}[numbers=none]
+smartpool/
+|-- esp-firmware/
+|   |-- main/           (main.c, pool_network.c, pump_auto.c, relay.c, water_level.c, ...)
+|   |-- web/            (index.html)
+|   |-- tests/
+|   |-- docs/
+|   `-- sdkconfig.defaults
+|-- android-app/
+|   `-- app/src/main/java/com/buiducluan23011767/ck/
+|       `-- (SplashActivity, MainActivity, SettingsActivity,
+|            PoolMonitorService, AppConfig, MqttControlGate)
+|-- mqtt-broker/
+|   `-- mosquitto.conf  (tham khao)
+|-- pool_api.php        (API PHP dat trong XAMPP/htdocs)
+`-- pool_db.sql         (Script tao CSDL MySQL)
+\end{lstlisting}
+
+\vspace{0.3cm}
+
+% ==================================================
+% PHỤ LỤC C
+% ==================================================
+\subsection*{Phụ lục C. Tổng quan các mô-đun mã nguồn tiêu biểu}
+
+Toàn bộ mã nguồn của dự án được lưu trữ tại: \url{github.com/LunaBui17/smartpool}. Dưới đây là tóm tắt chức năng các khối xử lý chính trong hệ thống:
+
+\begin{itemize}[leftmargin=1.5em, itemsep=6pt, topsep=6pt]
+    \item \textbf{Hàm \texttt{pump\_auto\_step\_allowed} (\texttt{pump\_auto.c}):} Xử lý thuật toán điều khiển bơm tự động theo ngưỡng cảm biến và thời gian chạy tối đa; tự động ngắt bơm khi cảm biến lỗi và chuyển sang trạng thái chờ đặt lại (\texttt{WAIT\_RESET}) để tránh hiện tượng bơm đóng/ngắt liên tục quanh ngưỡng.
+    
+    \item \textbf{Hàm \texttt{relay\_init} và \texttt{relay\_set} (\texttt{relay.c}):} Khởi tạo các chân điều khiển \texttt{GPIO15}, \texttt{GPIO16} về trạng thái tắt mặc định ngay khi cấp nguồn và chuyển đổi trạng thái logic bật/tắt phù hợp với mức kích hoạt của module relay.
+    
+    \item \textbf{Khối đọc cảm biến DS18B20 (\texttt{main.c}):} Điều khiển quá trình đo nhiệt độ qua giao tiếp 1-Wire, kiểm tra tính toàn vẹn dữ liệu bằng mã CRC, thử đọc lại sau 20\,ms nếu phát sinh lỗi và loại bỏ giá trị khởi tạo chưa hợp lệ ($85^\circ\text{C}$).
+    
+    \item \textbf{Khối xử lý yêu cầu HTTP POST (\texttt{pool\_api.php}):} Tiếp nhận và kiểm tra tính hợp lệ của dữ liệu JSON; sử dụng Transaction kết hợp câu lệnh \texttt{INSERT IGNORE} theo mã \texttt{sample\_id} để lưu lịch sử đo (chống ghi trùng dữ liệu gửi bù từ NVS) và cập nhật trạng thái hiện tại vào MySQL.
+    
+    \item \textbf{Lớp \texttt{MqttControlGate} và hàm gửi lệnh (\texttt{MainActivity.java}):} Kiểm tra điều kiện kết nối MQTT, trạng thái trực tuyến của ESP32-S3 và khóa liên động trước khi gửi bản tin điều khiển (QoS 1, \texttt{retain=false}), đồng thời theo dõi phản hồi xác nhận trên topic \texttt{smartpool/status} trong tối đa 7 giây.
+\end{itemize}
